@@ -11,9 +11,6 @@ Opacity, blur and colours follow DMS, light or dark.
 
 </div>
 
-> [!NOTE]
-> **Firefox: in progress.** LibreWolf gets the full look today. Firefox release builds refuse the unsigned companion add-on, so the page glass is incomplete there until the add-on is signed by Mozilla (planned).
-
 ## Getting started
 
 ### Requirements
