@@ -3,6 +3,12 @@
 All notable changes to Browser Glass are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **A button label inked on its own fill no longer blinks** (with Live control): the white label of a blue button below 4.5:1 (Proton Mail's "New message" on `#0073ff`) got its readable ink back only after each pass had recomputed it, so it showed its own white for a frame and the site's colour transition eased it back to the ink, every pass (about every 300 ms while scrolling). The ink is now in place before that recompute.
+
 ## [1.4.4] - 2026-11-28
 
 ### Added

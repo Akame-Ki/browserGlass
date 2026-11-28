@@ -9,7 +9,10 @@ A white pill button (#pill: #f1f1f1, a 20px radius, no border: YouTube's
 near-black) and on a light page (/light.html), each under the dark and the
 light theme (no Dark Reader here): their computed background, box-shadow,
 border and radius are those the page gives them without the add-on, from
-pass to pass, and none gets a block mark.
+pass to pass, and none gets a block mark. The white label of a blue button
+eased by the page's transition (#blue: #0073ff, 4.3:1, Proton's "New
+message") keeps one colour from pass to pass: never its own white for a
+frame, eased back to its ink.
 """
 
 import os
@@ -33,10 +36,13 @@ header{position:sticky;top:0;z-index:5;display:flex;gap:16px;padding:12px;backgr
   padding:6px 12px;width:320px}
 #pill{background:rgb(241,241,241);border:none;border-radius:20px;color:rgb(15,15,15);padding:0 16px;height:36px}
 #flat{background:rgb(255,255,255);border:none;color:rgb(15,15,15);padding:6px 14px}
+#blue{background:rgb(0,115,255);border:none;border-radius:8px;color:rgb(255,255,255);padding:6px 14px;
+  transition:.15s cubic-bezier(.22,1,.36,1)}
 main{padding:0 24px}
 </style></head><body>
 <header><b>Site</b><input id="q" placeholder="Search"><button id="flat" type="button">Menu</button></header>
-<main><h1>A video</h1><div><b>A channel</b> <button id="pill" type="button">Subscribe</button></div>%s</main>
+<main><h1>A video</h1><div><b>A channel</b> <button id="pill" type="button">Subscribe</button>
+<button id="blue" type="button">New message</button></div>%s</main>
 </body></html>"""
 PAGES = {"/dark.html": ("rgb(15,15,15)", "rgb(241,241,241)", "rgb(15,15,15)", "dark"),
          "/light.html": ("rgb(255,255,255)", "rgb(15,15,15)", "rgb(255,255,255)", "light")}
@@ -46,6 +52,10 @@ LOOKS = """return Object.fromEntries(arguments[0].map((id) => {
   return [id, [s.backgroundColor, s.boxShadow, s.borderTopWidth + ' ' + s.borderTopColor, s.borderTopLeftRadius,
                el.getAttribute(arguments[1])]];
 }));"""
+# every colour the blue button's label shows, frame by frame
+WATCH = """const el = document.getElementById("blue"); window.__labels = [];
+(function frame() { const c = getComputedStyle(el).color;
+  if (window.__labels.at(-1) !== c) window.__labels.push(c); requestAnimationFrame(frame); })();"""
 SAMPLES = 10
 SAMPLE_GAP = 0.2
 
@@ -97,10 +107,13 @@ class OwnButtonsE2E(unittest.TestCase):
                         self.assertTrue(b.wait_for(
                             "return document.documentElement.getAttribute(arguments[0]) === arguments[1];",
                             mn.WAIT_TIMEOUT, tone.TONE, want_tone), "tone not " + want_tone)
+                        time.sleep(SAMPLE_GAP)
+                        b.js(WATCH)
                         for _ in range(SAMPLES):
                             time.sleep(SAMPLE_GAP)
                             b.js("window.scrollBy(0, 1);")
                             self.assertEqual(b.js(LOOKS, list(IDS), bg.ATTR_BLOCK), own)
+                        self.assertEqual(len(b.js("return window.__labels;")), 1, b.js("return window.__labels;"))
 
 
 if __name__ == "__main__":

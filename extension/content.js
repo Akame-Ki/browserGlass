@@ -4914,16 +4914,24 @@ function markInk() {
   markRing();
   barPseudos();
   markIcons(near);
+  const inline = () => {
+    for (const [el, color] of softs)
+      el.style.setProperty(SOFT_INK, color);
+    for (const [el, op] of unfades) {
+      el.style.setProperty(UNFADE_OPACITY, String(op));
+      el.setAttribute(UNFADE, "");
+    }
+  };
+  // the soft ink in place before the flush: flushed without it, a "soft"
+  // text showed its own colour for a frame, then eased back to the ink
+  // through the page's transition on every pass (Proton's white "New
+  // message" label blinking on its blue button)
+  inline();
   if (held.length)
     getComputedStyle(held[0][0]).color;
   for (const [el, style] of held)
     style === null ? el.removeAttribute("style") : el.setAttribute("style", style);
-  for (const [el, color] of softs)
-    el.style.setProperty(SOFT_INK, color);
-  for (const [el, op] of unfades) {
-    el.style.setProperty(UNFADE_OPACITY, String(op));
-    el.setAttribute(UNFADE, "");
-  }
+  inline();
   markTiles(near);
   markUninverted(near);
   markGlyphs(near);
