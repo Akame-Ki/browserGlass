@@ -38,7 +38,7 @@
 //   glassEnabled     bool, default true (bar widget switch)
 //   opacityOverride  bool, default false
 //   opacity          SliderSetting int percent (0..100), default 85 -> /100
-//   siteTheme        "follow" | "dark" | "none", default "follow"
+//   siteTheme        "follow" | "dark" | "light" | "none", default "follow"
 //   pagesTransparent bool, default true (v0 key, master switch for pages)
 //   genericStyle     bool, default true
 //   excludedSites    [{domain}] (v0 key, ListSettingWithInput) -> excluded[]
@@ -91,7 +91,7 @@ var DEFAULTS = {
     "liveControl": false,
     "darkPages": true
 };
-var SITE_THEMES = ["follow", "dark", "none"];
+var SITE_THEMES = ["follow", "dark", "light", "none"];
 var BOOL_KEYS = ["glassEnabled", "opacityOverride", "pagesTransparent", "genericStyle",
     "newTabGlass", "readerOpaque", "privateGlass", "liveControl", "darkPages"];
 

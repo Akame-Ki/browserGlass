@@ -87,6 +87,9 @@ Item {
                     t.check("an unknown siteTheme falls back to follow", Logic.buildSettings({
                         "siteTheme": "sepia"
                     }, true, false).siteTheme, "follow");
+                    t.check("siteTheme light is kept", Logic.buildSettings({
+                        "siteTheme": "light"
+                    }, true, false).siteTheme, "light");
                     t.check("siteTheme none is kept", Logic.buildSettings({
                         "siteTheme": "none"
                     }, true, false).siteTheme, "none");

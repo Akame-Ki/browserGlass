@@ -96,7 +96,7 @@ LIVE_SITES = bg.Sites({"a.test.css": {"glass": "body { background: none !importa
 
 USERJS_DIMS = collections.OrderedDict(STATE_DIMS)
 USERJS_DIMS["pagesTransparent"] = (True, False)
-USERJS_DIMS["siteTheme"] = ("follow", "dark", "none")
+USERJS_DIMS["siteTheme"] = ("follow", "dark", "light", "none")
 USERJS_DIMS["isLight"] = (False, True)
 
 
@@ -200,6 +200,27 @@ class RulesTest(unittest.TestCase):
                          ".browserStack", "browser {"):
             self.assertIn(selector, text)
 
+    def test_chrome_content_area_follows_the_site_scheme(self):
+        """A site scheme other than the browser's (siteTheme dark or light,
+        or the user's own override): the content area gets the tint of the
+        scheme the pages get, the toolbars keep the browser's."""
+        text = bg.chrome_css(settings(), 0.85, {"dark": "#2A3B4C", "light": "#FAFBFC"})
+        for chrome, content, own, page in (("dark", "light", "42, 59, 76", "250, 251, 252"),
+                                           ("light", "dark", "250, 251, 252", "42, 59, 76")):
+            self.assertIn(
+                "@media (prefers-color-scheme: %s) and (-moz-content-prefers-color-scheme: %s) {\n"
+                "  body {\n    background: transparent !important;\n  }\n"
+                "  #navigator-toolbox, #browser > :not(#tabbrowser-tabbox) {\n"
+                "    background: rgba(%s, 0.85) !important;\n  }\n"
+                "  #tabbrowser-tabbox {\n    background: rgba(%s, 0.85) !important;\n  }\n}\n"
+                % (chrome, content, own, page), text)
+        # after the transparent chrome rules, which it overrides
+        self.assertGreater(text.index("-moz-content-prefers-color-scheme"), text.index(".browserContainer"))
+        private = bg.chrome_css(settings(privateGlass=False), 0.85, SURFACES)
+        root = ':root[privatebrowsingmode="temporary"] '
+        self.assertIn("  %s#tabbrowser-tabbox {\n    background: rgba(247, 249, 255, 1) !important;" % root, private)
+        self.assertIn("  %sbody {\n    background: transparent !important;" % root, private)
+
     def test_chrome_same_whatever_the_mode(self):
         """Switching DMS mode must not rewrite the file (no restart needed)."""
         dark = bg.chrome_css(settings(isLight=False), 0.85, SURFACES)
@@ -268,6 +289,9 @@ class RulesTest(unittest.TestCase):
         self.assertEqual(prefs(isLight=True), block)
         self.assertIn('user_pref("%s", 0);' % bg.PREF_COLOR_SCHEME,
                       prefs(isLight=True, siteTheme="dark").splitlines())
+        # "light": sites get their light version even under a dark DMS.
+        self.assertIn('user_pref("%s", 1);' % bg.PREF_COLOR_SCHEME,
+                      prefs(isLight=False, siteTheme="light").splitlines())
         self.assertNotIn(bg.PREF_COLOR_SCHEME, prefs(siteTheme="none"))
         self.assertIn('user_pref("%s", false);' % bg.PREF_TRANSPARENT,
                       prefs(pagesTransparent=False).splitlines())

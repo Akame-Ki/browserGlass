@@ -893,6 +893,9 @@ class ExtensionSourcesTest(unittest.TestCase):
         self.assertLess(ink.index("markBlocks(near, texts);"), ink.index("const held = [];"))
         self.assertIn("el.removeAttribute(BLOCK), el.removeAttribute(KEPT);", ink)
         self.assertIn("el.removeAttribute(BLOCK)", js[js.index("function darken()"):js.index("function frameSchemes()")])
+        # Dark Reader stopping takes the ink of its pass off at once, not a
+        # pass (INK_MS) later: a light page would keep the dark pass's ink
+        self.assertIn("unmarkBrands();\n    unmarkInk();", js[js.index("function darken()"):js.index("function frameSchemes()")])
         # column is a shape on plain()'s colour
         self.assertIn("&& plain(el, color) && !stuckSide(el);", js[js.index("function column("):js.index("function plain(")])
         # a sticky side column (or one in it) is the window's bar, never a

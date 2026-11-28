@@ -68,7 +68,7 @@ user_pref("extensions.startupScanScopes", 1);
 | --- | --- |
 | `toolkit.legacyUserProfileCustomizations.stylesheets` | Always `true`: the browser must load `userChrome.css` and `userContent.css` |
 | `browser.tabs.allow_transparent_browser` | `true` only while the glass is on with **Glass web pages**, `false` otherwise |
-| `layout.css.prefers-color-scheme.content-override` | The scheme websites are asked for. **Follow DMS**: `2` (automatic: websites get the browser's light or dark theme, which follows the system scheme live). **Always dark**: `0`. **Leave as is**: not written, and your own value comes back |
+| `layout.css.prefers-color-scheme.content-override` | The scheme websites are asked for. **Follow DMS**: `2` (automatic: websites get the browser's light or dark theme, which follows the system scheme live). **Always dark**: `0`. **Always light**: `1`. **Leave as is**: not written, and your own value comes back. A scheme other than the browser's (Always dark under a light DMS, Always light under a dark one): the area under the pages gets the tint of the pages' scheme, the toolbars keep the browser's |
 | `xpinstall.signatures.required` | `false`, only with **Live control** on and the unsigned add-on (as in 1.3.0), where the browser can load it. Not written with a signed add-on (see [Live control](#live-control)) |
 | `extensions.autoDisableScopes` | With **Live control**: your value with the profile bit (`1`) cleared, so the add-on placed in the profile loads without a prompt |
 | `extensions.startupScanScopes` | With **Live control**: your value with the profile bit (`1`) set, so a profile that already exists picks the add-on up at its next start |

@@ -76,7 +76,8 @@ class CoercionTest(unittest.TestCase):
 
     def test_site_theme(self):
         for raw, expected in (("dark", "dark"), (" None ", "none"), ("FOLLOW", "follow"),
-                              ("light", "follow"), (1, "follow"), (None, "follow")):
+                              ("light", "light"), (" Light ", "light"), ("sepia", "follow"),
+                              (1, "follow"), (None, "follow")):
             self.assertEqual(parse({"siteTheme": raw})["siteTheme"], expected, repr(raw))
 
 

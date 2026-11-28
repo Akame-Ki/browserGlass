@@ -242,6 +242,8 @@ Item {
                 control("siteTheme").choose("Always dark");
                 t.check("site theme saves its value, not its label", lastSave(), [root.pid, "siteTheme", "dark"]);
                 t.check("site theme in the sync settings", synced().siteTheme, "dark");
+                control("siteTheme").choose("Always light");
+                t.check("always light", synced().siteTheme, "light");
                 control("siteTheme").choose("Leave as is");
                 t.check("leave as is", synced().siteTheme, "none");
             }

@@ -908,6 +908,7 @@ function darken() {
       el.removeAttribute(SEAM);
     unfade();
     unmarkBrands();
+    unmarkInk();
     steady(measure);
   }
   if (!darkened && theme && tone === "light" && !themeWait
@@ -4859,21 +4860,7 @@ function markInk() {
   if (!root || !document.body)
     return;
   if (off !== false) {
-    for (const el of marked("[" + INK + "], [" + TILE + "], [" + UNINVERT + "]")) {
-      el.removeAttribute(INK), el.removeAttribute(TILE), el.removeAttribute(UNINVERT);
-      el.removeAttribute(UNFADE);
-      el.style.removeProperty(SOFT_INK);
-      el.style.removeProperty(UNFADE_OPACITY);
-      setSides(el);
-    }
-    for (const el of marked("[" + GLYPH + "], [" + RULE + "]"))
-      el.removeAttribute(GLYPH), el.removeAttribute(RULE);
-    for (const el of marked("[" + HOLDER + "], [" + RING + "]"))
-      unmarkPaint(el, HOLDER, HOLDER_INK), unmarkPaint(el, RING, RING_INK);
-    for (const el of marked("[" + BLOCK + "], [" + KEPT + "]"))
-      el.removeAttribute(BLOCK), el.removeAttribute(KEPT);
-    owns = new WeakMap();
-    cards = new Map();
+    unmarkInk();
     return;
   }
   if (darkened)
@@ -4941,6 +4928,29 @@ function markInk() {
   markUninverted(near);
   markGlyphs(near);
   markRules(near);
+}
+
+// The marks markInk sets, all taken off: on an excluded page, and at once
+// when Dark Reader stops (darken), as they were judged on its colours. The
+// next pass, up to INK_MS later (ink), would leave a light theme's page
+// with the dark pass's ink until then: its text drawn only by its shadow
+// inked light, white on white.
+function unmarkInk() {
+  for (const el of marked("[" + INK + "], [" + TILE + "], [" + UNINVERT + "]")) {
+    el.removeAttribute(INK), el.removeAttribute(TILE), el.removeAttribute(UNINVERT);
+    el.removeAttribute(UNFADE);
+    el.style.removeProperty(SOFT_INK);
+    el.style.removeProperty(UNFADE_OPACITY);
+    setSides(el);
+  }
+  for (const el of marked("[" + GLYPH + "], [" + RULE + "]"))
+    el.removeAttribute(GLYPH), el.removeAttribute(RULE);
+  for (const el of marked("[" + HOLDER + "], [" + RING + "]"))
+    unmarkPaint(el, HOLDER, HOLDER_INK), unmarkPaint(el, RING, RING_INK);
+  for (const el of marked("[" + BLOCK + "], [" + KEPT + "]"))
+    el.removeAttribute(BLOCK), el.removeAttribute(KEPT);
+  owns = new WeakMap();
+  cards = new Map();
 }
 
 // INK on a text without contrast (markInk). In a bar, the veil over what

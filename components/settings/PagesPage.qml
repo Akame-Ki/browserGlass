@@ -24,6 +24,10 @@ CategoryPage {
                 "value": "dark"
             },
             {
+                "label": I18n.trFor("browserGlass", "Always light"),
+                "value": "light"
+            },
+            {
                 "label": I18n.trFor("browserGlass", "Leave as is"),
                 "value": "none"
             }

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Always light site theme**: the **Site theme** setting gets *Always light* (content-override `1`): websites are asked for their light version even while DMS is dark. The pages and their bars and veils get the light glass, Dark Reader and the site theme recipes stay off (what browserGlass wrote for dark is put back), and a site that exists only in dark keeps its dark glass. The area under the pages takes the tint of the scheme the pages get whenever it differs from the browser's, so *Always dark* under a light DMS gets the dark glass behind its pages too.
+
 ### Changed
 
 - **Buttons, fields and cards keep their own look** (with Live control): no added ring or border, no veil over a button's own fill. A white pill button (YouTube's "Subscribe" on its dark theme), a white search field or a light grey secondary button on a see-through page keeps the site's fill, border, radius and shape, under the light and the dark theme; the thin ring round a dark brand button or a button Dark Reader darkens is gone too. Only the chrome (menus, bars, dialogs) gets the veil and the blur.

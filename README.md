@@ -181,7 +181,7 @@ Open **Settings → Plugins → Browser Glass**. A search field sits on top, the
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| **Site theme** | Follow DMS | The light or dark scheme websites are asked for: *Follow DMS*, *Always dark* or *Leave as is* (your browser's own choice) |
+| **Site theme** | Follow DMS | The light or dark scheme websites are asked for: *Follow DMS*, *Always dark*, *Always light* or *Leave as is* (your browser's own choice) |
 | **Dark pages** | On | Under a dark theme, the companion add-on switches light pages to their own dark theme when they have one, otherwise turns them dark with the bundled [Dark Reader](https://darkreader.org) engine, and their background becomes glass. Needs *Live control* |
 | **Glass web pages** | On | Off: only the browser's own interface (tabs, address bar) is glass |
 | **Glass new tab** | On | The new tab, home and private browsing pages |

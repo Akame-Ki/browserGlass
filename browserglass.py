@@ -463,7 +463,7 @@ BROWSER_COMMS = (
 COMM_MAX = 15  # TASK_COMM_LEN - 1
 
 # ---- Settings (--settings JSON) --------------------------------------------
-SITE_THEMES = ("follow", "dark", "none")
+SITE_THEMES = ("follow", "dark", "light", "none")
 # Defaults for every --settings key; mirrored by tests/fixtures/contract/
 # settings-default.json and schema.json (checked by test_contract.py).
 # opacity is the override value in [0, 1] (the QML slider stores a percentage;
@@ -1760,6 +1760,25 @@ _CHROME_GLASS = (
     "  border: none !important;\n"
     "}\n"
 )
+# The pages' scheme (-moz-content-prefers-color-scheme, chrome only: the
+# colour-scheme override) other than the browser's (siteTheme dark or
+# light under the other DMS mode, or the user's own override): the content
+# area gets the tint of the pages' scheme, so their text reads on it, the
+# toolbars and the sidebar keep the browser's (their text is the theme's).
+# The body tint is moved off, not covered: a tint over it would mix both.
+_CHROME_SPLIT = (
+    "@media (prefers-color-scheme: {chrome}) and (-moz-content-prefers-color-scheme: {content}) {{\n"
+    "  {root}body {{\n"
+    "    background: transparent !important;\n"
+    "  }}\n"
+    "  {root}#navigator-toolbox, {root}#browser > :not(#tabbrowser-tabbox) {{\n"
+    "    background: rgba({chrome_rgb}, {a}) !important;\n"
+    "  }}\n"
+    "  {root}#tabbrowser-tabbox {{\n"
+    "    background: rgba({content_rgb}, {a}) !important;\n"
+    "  }}\n"
+    "}}\n"
+)
 # privateGlass=false: private windows get an opaque tint. "temporary" only:
 # "permanent" is the always-private mode, which must stay like normal windows.
 _CHROME_PRIVATE_SELECTOR = ':root[privatebrowsingmode="temporary"] body'
@@ -2691,7 +2710,8 @@ def chrome_css(settings, opacity, surfaces, off=False):
 
     `surfaces` maps "dark" and "light" to the DMS surface of that mode
     (DEFAULT_SURFACES for a missing or unusable one): the dark tint is the
-    default, the light one applies while the browser's theme is light.
+    default, the light one applies while the browser's theme is light; the
+    content area takes the pages' scheme when it differs (_CHROME_SPLIT).
     """
     active, reason = glass_state(settings, opacity, off)
     if not active:
@@ -2704,9 +2724,19 @@ def chrome_css(settings, opacity, surfaces, off=False):
                      % ((format_number(opacity),) + rgb["dark"] + rgb["light"]))
     text += _CHROME_TINT.format(selector="body", a=format_number(opacity), **rgb_text)
     text += _CHROME_GLASS
+    text += _chrome_split("", format_number(opacity), rgb_text)
     if not settings["privateGlass"]:
         text += _CHROME_TINT.format(selector=_CHROME_PRIVATE_SELECTOR, a="1", **rgb_text)
+        text += _chrome_split(_CHROME_PRIVATE_SELECTOR[:-len("body")], "1", rgb_text)
     return text
+
+
+def _chrome_split(root, a, rgb_text):
+    """_CHROME_SPLIT for both mismatches (dark browser and light pages, and
+    the reverse), its selectors under `root` ("" or the private window's)."""
+    return "".join(_CHROME_SPLIT.format(root=root, a=a, chrome=chrome, content=content,
+                                        chrome_rgb=rgb_text[chrome], content_rgb=rgb_text[content])
+                   for chrome, content in (("dark", "light"), ("light", "dark")))
 
 
 def _content_block(rx, rules, gate=None, keep=False):
@@ -2815,8 +2845,9 @@ def userjs_prefs(settings, opacity, off=False, profile=None, companion=None, sig
     The stylesheet pref is always on (the imported files must load);
     transparent browser only while glass is active with transparent pages;
     the colour-scheme override follows siteTheme: "follow" -> 2 (sites follow
-    the browser's theme, live, like the chrome tint), "dark" -> 0, "none" ->
-    not written (its original value is restored from the state by sync).
+    the browser's theme, live, like the chrome tint), "dark" -> 0, "light"
+    -> 1, "none" -> not written (its original value is restored from the
+    state by sync).
     `profile` (a Profile, None for any) is the profile the block is for.
     `companion`, None when the companion add-on is not deposited in the
     profile, holds the original prefs.js values ({pref: JS literal or None})
@@ -2833,6 +2864,8 @@ def userjs_prefs(settings, opacity, off=False, profile=None, companion=None, sig
         prefs.append((PREF_COLOR_SCHEME, str(COLOR_SCHEME_BROWSER)))
     elif theme == "dark":
         prefs.append((PREF_COLOR_SCHEME, str(COLOR_SCHEME_DARK)))
+    elif theme == "light":
+        prefs.append((PREF_COLOR_SCHEME, str(COLOR_SCHEME_LIGHT)))
     if companion is not None:
         prefs += companion_prefs(companion, signed)
     return prefs

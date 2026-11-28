@@ -119,7 +119,7 @@
       "glassEnabled": {"type": "boolean", "required": false, "default": true},
       "opacityOverride": {"type": "boolean", "required": false, "default": false},
       "opacity": {"ref": "opacity", "required": false, "default": 0.85, "doc": "0..1; the QML slider stores an int percent, logic.js divides by 100"},
-      "siteTheme": {"type": "string", "enum": ["follow", "dark", "none"], "required": false, "default": "follow"},
+      "siteTheme": {"type": "string", "enum": ["follow", "dark", "light", "none"], "required": false, "default": "follow"},
       "pagesTransparent": {"type": "boolean", "required": false, "default": true},
       "genericStyle": {"type": "boolean", "required": false, "default": true},
       "excluded": {"type": "array", "items": {"ref": "domain"}, "required": false, "default": []},
