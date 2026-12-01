@@ -114,12 +114,20 @@ PluginSettings {
         SettingsView {
             id: view
             compact: shell.width < root.narrowWidth
+            // DMS reloads the whole plugin (this page included) on each saved
+            // setting, as it does for any plugin with a launcher: the page
+            // comes back on the category and search it had, not the status
+            Component.onCompleted: {
+                current = root.vars.settingsCategory || "status";
+                query = root.vars.settingsQuery || "";
+            }
+            onCurrentChanged: root.service.setGlobalVar(Logic.PLUGIN_ID, "settingsCategory", current)
+            onQueryChanged: root.service.setGlobalVar(Logic.PLUGIN_ID, "settingsQuery", query)
             // The rows the page hides right now: a search does not show them
             // (the slider shows its override switch instead)
             hidden: ({
                     "opacity": !opacityPage.override,
                     "portalHint": SettingsData.syncModeWithPortal,
-                    "turnGlassOn": !(root.glass !== null && root.glass.reason === "toggled_off"),
                     "zenWarning": !(root.zenWarning || root.zenFound)
                 })
         }

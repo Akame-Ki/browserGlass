@@ -344,7 +344,7 @@ Item {
                 openCategory("status");
                 t.check("headline", control("statusHeadline").text, "Glass is on");
                 t.check("restart line", [control("statusRestart").visible, control("statusRestart").text], [true, "Restart the browser to see the change"]);
-                t.ok("no turn-on button while glass is on", !control("turnGlassOn").visible);
+                t.check("the glass switch, on", [control("glassEnabled").label, control("glassEnabled").value], ["Glass", true]);
                 t.check("opacity line", control("statusOpacity").text, "Opacity 85%, from the DMS window rules");
                 t.ok("browsers listed", control("statusBrowsers").visible);
                 t.check("one line per browser, with its profile count", findAll(control("statusBrowsers"), "statusBrowser", []).filter(i => i.objectName === "statusBrowser").map(i => i.text), ["Firefox: 2 profiles, 1 running, restart needed", "Firefox (Snap): 1 profile", "LibreWolf (Flatpak): 1 profile, 1 without glass", "Zen: 1 profile"]);
@@ -415,15 +415,12 @@ Item {
                     "active": false,
                     "reason": "toggled_off"
                 });
-                t.ok("glass turned off: the turn-on button", control("turnGlassOn").visible);
                 PluginService.saves = [];
-                t.press(control("turnGlassOn"));
-                t.check("it saves glassEnabled", lastSave(), [root.pid, "glassEnabled", true]);
-                setGlass({
-                    "active": false,
-                    "reason": "blur_disabled"
-                });
-                t.ok("off for another reason: no button", !control("turnGlassOn").visible);
+                control("glassEnabled").value = false;
+                t.check("the switch saves glassEnabled", lastSave(), [root.pid, "glassEnabled", false]);
+                t.ok("and the sync turns the glass off", !synced().glassEnabled);
+                control("glassEnabled").value = true;
+                t.check("and back on", lastSave(), [root.pid, "glassEnabled", true]);
                 setGlass({});
             }
         },
@@ -489,7 +486,7 @@ Item {
                 };
                 walk(control("settingsShell"));
                 t.check("every setting is indexed", settings.filter(n => !indexed[n]), []);
-                t.check("all the settings are there", settings.slice().sort(), ["darkPages", "excludedSites", "genericStyle", "liveControl", "newTabGlass", "opacity", "opacityOverride", "pagesTransparent", "privateGlass", "readerOpaque", "siteList", "siteTheme"]);
+                t.check("all the settings are there", settings.slice().sort(), ["darkPages", "excludedSites", "genericStyle", "glassEnabled", "liveControl", "newTabGlass", "opacity", "opacityOverride", "pagesTransparent", "privateGlass", "readerOpaque", "siteList", "siteTheme"]);
                 t.check("the labels come from the index", [control("opacityOverride").label, control("siteList").label, control("openGuide").text], ["Override", "Dedicated site styles", "Guide"]);
             }
         },
@@ -631,6 +628,26 @@ Item {
                 t.check("narrow hint", control("searchHint").text, "/");
                 root.page.width = 600;
                 t.ok("wide again", !view.compact);
+            }
+        },
+        {
+            // DMS reloads the plugin on each saved setting (it has a
+            // launcher), the page with it: the new page comes back where it was
+            "run": () => {
+                root.page.view.open("sites");
+                root.page.view.query = "excl";
+                root.page.destroy();
+                root.page = pageComponent.createObject(root, {
+                    "pluginService": PluginService
+                });
+            }
+        },
+        {
+            "wait": 30,
+            "run": () => {
+                t.check("rebuilt: same category and search", [root.page.view.current, root.page.view.query, control("searchInput").text], ["sites", "excl", "excl"]);
+                root.page.view.open("opacity");
+                t.check("the category kept for the next page", PluginService.globalVars[root.pid].settingsCategory, "opacity");
             }
         },
         {

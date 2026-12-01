@@ -2,9 +2,10 @@ import QtQuick
 import qs.Common
 import qs.Widgets
 import qs.DCommon.Widgets
+import qs.Modules.Plugins
 import ".."
 
-// Whether the glass is on and why, the report and a fresh sync. The plugin's
+// The glass switch, whether the glass is on and why, the report and a fresh sync. The plugin's
 // one-line description opens the page while nothing is searched.
 CategoryPage {
     id: page
@@ -22,17 +23,18 @@ CategoryPage {
         color: Theme.surfaceVariantText
     }
 
+    // The bar widget's switch: off gives the browsers their own look back, the plugin stays loaded
+    ToggleSetting {
+        objectName: "glassEnabled"
+        visible: page.shown("glassEnabled")
+        settingKey: "glassEnabled"
+        label: page.label("glassEnabled")
+        defaultValue: true
+    }
+
     StatusBlock {
         objectName: "statusBlock"
         visible: page.shown("statusBlock")
-    }
-
-    DButton {
-        objectName: "turnGlassOn"
-        visible: page.shown("turnGlassOn") && page.settings.glass !== null && page.settings.glass.reason === "toggled_off"
-        text: page.label("turnGlassOn")
-        iconName: "blur_on"
-        onClicked: page.settings.service.savePluginData(page.settings.pluginId, "glassEnabled", true)
     }
 
     // A warning, not a setting: it shows with whatever this page shows

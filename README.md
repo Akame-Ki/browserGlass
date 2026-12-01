@@ -154,13 +154,13 @@ Open **Settings → Plugins → Browser Glass**. A search field sits on top, the
 
 | Item | What it shows or does |
 | --- | --- |
+| **Glass** | Turns the glass on or off, like the bar widget's switch (the plugin stays loaded) |
 | Headline | *Glass is on*, or why it is off: *DMS blur is off*, *Window opacity is 100%*, *Glass is turned off* |
 | Restart line | Which browser to restart to see the latest change |
 | Opacity, tint, niri | The opacity in use and its source, the tint colour and mode, whether the niri rule is in place |
 | Browsers | Each browser found and how many of its profiles are set up |
 | Live control | Where [Live control](#live-control) stands (see below) |
 | Warnings | Anything that was skipped, in plain words (a read-only file, a Zen transparency mod...) |
-| **Turn glass on** | Shown when the glass was switched off |
 | **Copy report** | Copies an anonymous report for a bug report (see [Privacy](#privacy)) |
 | **Re-sync** | Writes everything again now |
 

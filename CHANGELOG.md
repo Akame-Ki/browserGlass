@@ -3,6 +3,16 @@
 All notable changes to Browser Glass are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- **A Glass switch on the Status page** of the settings, the same as the bar widget's: it replaces the *Turn glass on* button, which only showed once the glass was off.
+
+### Fixed
+
+- **The settings no longer jump back to Status when a setting changes.** DMS reloads the whole plugin on each saved setting (it does so for any plugin with a launcher), and the page came back on Status with the search cleared. It now comes back on the category and search it had.
+
 ## [1.4.5] - 2026-11-28
 
 ### Fixed

@@ -76,7 +76,7 @@ QtObject {
     readonly property var entries: [
         // --- status ----------------------------------------------------------
         _entry("statusBlock", "status", I18n.trFor("browserGlass", "Status"), "", ["glass", "on", "off", "state", "opacity", "tint", "colour", "color", "niri", "browsers", "profiles", "warnings", "restart", "running", "état", "verre"]),
-        _entry("turnGlassOn", "status", I18n.trFor("browserGlass", "Turn glass on"), "", ["enable", "switch", "toggle", "activate", "activer"]),
+        _entry("glassEnabled", "status", I18n.trFor("browserGlass", "Glass"), "", ["on", "off", "enable", "disable", "switch", "toggle", "activate", "activer", "désactiver", "verre"]),
         _entry("copyReport", "status", I18n.trFor("browserGlass", "Copy report"), I18n.trFor("browserGlass", "The report holds no path, profile name or address: paste it in a bug report."), ["bug", "issue", "diagnostic", "debug", "anonymous", "privacy", "clipboard", "rapport"]),
         _entry("resync", "status", I18n.trFor("browserGlass", "Re-sync"), "", ["sync", "write", "again", "refresh", "apply", "reapply", "resynchroniser"]),
 

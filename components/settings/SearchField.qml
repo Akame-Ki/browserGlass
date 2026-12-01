@@ -53,6 +53,8 @@ Item {
         maximumLength: 80
         Accessible.name: I18n.trFor("browserGlass", "Search settings")
         onTextEdited: field.view.query = text
+        // A page rebuilt by DMS comes back with its search
+        Component.onCompleted: text = field.view.query
         onAccepted: field.view.openFirst()
         onFocusStateChanged: hasFocus => field.fieldFocus = hasFocus
         Keys.onEscapePressed: field.clearOrRelease()
