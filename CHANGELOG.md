@@ -3,6 +3,19 @@
 All notable changes to Browser Glass are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-02
+
+### Added
+
+- **Launcher commands in plain words, in English and in French.** Say what you want in the DMS launcher: `glass off`, `exclude site`, `excluded sites`, `no glass on this site`, `désactive la transparence`, `remettre site`. Accents, case, punctuation and small words do not count, the last word can be cut short while you type, and a longer word can have one typo. A query answers only when it names both something of the plugin and what to do with it, so a single word such as `settings` or `firefox` never brings up Browser Glass. The best match comes first, and each line says what Enter will do. More words work (`ignore`, `allow`, `tab`, `onglet`, `domain`, `blur`, `config`, `blocked sites`, `liste des exclusions`), `don't` and `plus de` turn a phrase around, a question (`pourquoi pas de verre ici`, `why is the glass off`) shows the status, and a phrase about something else (`disable javascript on this site`, `glass off for youtube`, `désactive le verre sur github`, `remove pages from pdf`, `le verre ne marche pas`) does not answer.
+- **New launcher commands**: the opacity (`glass 70`, `glass +10`, `more transparent`, `plus opaque`; it turns the opacity override on; with a transparency word the number is the transparency, so `transparence 30` sets the opacity to 70), the status (`glass status`, with the browsers to restart), a sync (`glass sync`), the settings (`glass settings`) and the copied address (`exclude the copied url`, `exclure le lien copié`). `dms ipc call browserGlass glass` takes them too (`"opacity 70"`, `"sync"`...).
+
+### Changed
+
+- **The launcher commands are named after what they do**: `exclude` and `include` replace `blist` and `unblist`. The old names, `gs`, `glass` and the short starts (`gs b`) still work, and `verre` or `vitre` work as `glass`.
+- **The launcher lines say what Enter does**: *Turn the glass on*, *Turn the glass off*; the opacity line without a value says Enter opens the opacity settings.
+- **Opening the settings from the launcher or IPC** (`glass status`, `glass opacity`) now moves a settings page already open to that category.
+
 ## [1.4.6] - 2026-12-01
 
 ### Added
@@ -384,6 +397,7 @@ First public release: a rewrite of the earlier, unpublished v0 scripts (a bash `
 
 - `browser-glass-sync` and `browser-glass-sites`, replaced by `browserglass.py`.
 
+[1.5.0]: https://github.com/lung595/browserGlass/compare/v1.4.6...v1.5.0
 [1.4.6]: https://github.com/lung595/browserGlass/compare/v1.4.5...v1.4.6
 [1.4.5]: https://github.com/lung595/browserGlass/compare/v1.4.4...v1.4.5
 [1.4.4]: https://github.com/lung595/browserGlass/compare/v1.4.3...v1.4.4

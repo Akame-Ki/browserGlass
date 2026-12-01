@@ -18,9 +18,12 @@ import "components/launcher.js" as Launcher
 // Disabling the plugin runs `uninstall`; deleting its folder runs it from
 // the script text kept in memory (components/UninstallSweep.qml).
 // The launcher's glass commands (BrowserGlassLauncher.qml) run here too:
-// launcherAction() saves, syncs at once and toasts once the sync is done.
+// glassCommand() and launcherAction() save, sync at once and toast once the
+// sync is done.
 // `dms ipc call browserGlass sync | status | toggle | excludeClipboard |
-// report | excludeCurrent | includeCurrent | glass <cmd>`
+// report | excludeCurrent | includeCurrent | glass <cmd>`, where <cmd> is
+// on, off, exclude, include, list, opacity [20-100], a bare opacity,
+// clipboard, status, sync or settings (or an old name: blist, fix, unblist)
 PluginComponent {
     id: root
 
@@ -492,25 +495,61 @@ PluginComponent {
             siteWait.start();
     }
 
-    // A glass command by name ("on", "off", "blist" or "fix", "unblist",
-    // "list"), as the launcher's items and the IPC give it; false when the
-    // name is unknown
-    function glassCommand(cmd) {
-        const c = Launcher.commandOf(cmd);
-        if (c === "on" || c === "off") {
-            root.launcherAction({
-                "kind": c
-            });
-        } else if (c === "blist" || c === "unblist") {
-            root.withSite(site => root.launcherAction(Object.assign({}, site, {
-                "kind": c
-            })));
-        } else if (c === "list") {
-            root.reopenList();
-        } else {
+    // A glass command by name, as the launcher's items and the IPC give it
+    // (launcher.js parseCommand(): "exclude", "fix", "opacity 70", "70");
+    // false when it names none
+    function glassCommand(text) {
+        const c = Launcher.parseCommand(text);
+        if (c === null)
             return false;
+        if (c.cmd === "on" || c.cmd === "off") {
+            root.launcherAction({
+                "kind": c.cmd
+            });
+        } else if (c.cmd === "exclude" || c.cmd === "include") {
+            root.withSite(site => root.launcherAction(Object.assign({}, site, {
+                "kind": c.cmd
+            })));
+        } else if (c.cmd === "list") {
+            root.reopenList();
+        } else if (c.cmd === "opacity" && c.value !== null) {
+            root.setOpacity(c.value);
+        } else if (c.cmd === "opacity" || c.cmd === "status") {
+            root.openSettings(c.cmd);
+        } else if (c.cmd === "settings") {
+            root.openSettings("");
+        } else if (c.cmd === "clipboard") {
+            root.excludeClipboard();
+        } else {
+            root.pendingToasts = root.pendingToasts.concat([{
+                    "kind": "sync"
+                }]);
+            root.syncNow("launcher");
         }
         return true;
+    }
+
+    // Sets the glass opacity (percent, 20 to 100) with its override on,
+    // syncs at once and toasts once the sync is done
+    function setOpacity(value) {
+        root.pendingToasts = root.pendingToasts.concat([{
+                "kind": "opacity",
+                "value": value
+            }]);
+        root.savePluginData("opacity", value);
+        root.savePluginData("opacityOverride", true);
+        root.syncNow("launcher");
+    }
+
+    // Opens the plugin's settings on a category of its page (status,
+    // opacity...; "" keeps the last one), once the launcher closed
+    function openSettings(category) {
+        if (category) {
+            const service = root.pluginService || PluginService;
+            service.setGlobalVar(Logic.PLUGIN_ID, "settingsCategory", category);
+            service.setGlobalVar(Logic.PLUGIN_ID, "settingsQuery", "");
+        }
+        Qt.callLater(() => PopoutService.openSettingsWithTab("plugin:" + Logic.PLUGIN_ID));
     }
 
     // Runs a launcher action (launcher.js planAction(): {kind, domain, host,
@@ -658,11 +697,11 @@ PluginComponent {
         }
         // The launcher's commands, for keybindings
         function excludeCurrent(): string {
-            root.glassCommand("blist");
+            root.glassCommand("exclude");
             return "OK";
         }
         function includeCurrent(): string {
-            root.glassCommand("unblist");
+            root.glassCommand("include");
             return "OK";
         }
         function glass(cmd: string): string {
@@ -677,7 +716,7 @@ PluginComponent {
         root.publish(lastErrorVar, "");
         const dir = PluginService.getPluginPath(root.pluginId) || Paths.strip(Qt.resolvedUrl("."));
         root.pluginDir = String(dir).replace(/\/+$/, "");
-        // The launcher answers without a trigger ("glass ..." or "gs ...");
+        // The launcher answers without a trigger (a phrase, "glass ...");
         // saved once, so a user's choice stays (noTrigger is no sync input)
         const service = root.pluginService || PluginService;
         if (service.loadPluginData(Logic.PLUGIN_ID, "noTrigger", null) === null)

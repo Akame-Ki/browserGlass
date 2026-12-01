@@ -648,6 +648,12 @@ Item {
                 t.check("rebuilt: same category and search", [root.page.view.current, root.page.view.query, control("searchInput").text], ["sites", "excl", "excl"]);
                 root.page.view.open("opacity");
                 t.check("the category kept for the next page", PluginService.globalVars[root.pid].settingsCategory, "opacity");
+                // The daemon's openSettings("status") while the page is shown
+                // (launcher "glass status", IPC): DMS keeps the page
+                root.page.view.query = "excl";
+                PluginService.setGlobalVar(root.pid, "settingsCategory", "status");
+                PluginService.setGlobalVar(root.pid, "settingsQuery", "");
+                t.check("a page already shown follows openSettings()", [root.page.view.current, root.page.view.query], ["status", ""]);
             }
         },
         {

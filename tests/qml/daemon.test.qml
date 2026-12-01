@@ -681,7 +681,7 @@ Item {
                     // not applied, and said so once
                     ToastService.reset();
                     root.d.launcherAction({
-                        "kind": "blist",
+                        "kind": "exclude",
                         "host": "mail.proton.me",
                         "domain": "proton.me",
                         "source": "companion"
@@ -768,10 +768,10 @@ Item {
                     t.check("then the site is known", root.d.siteFor().domain, "proton.me");
                     t.check("and reused: no new lookup", Proc.isPending(root.siteId), false);
 
-                    // blist, applied live
+                    // exclude (by its old name, blist), applied live
                     Proc.setResult(root.syncId, root.syncWith(1, ["0f1e2d3c4b5a"]), 0);
                     root.mark = root.syncs().length;
-                    t.check("blist runs", root.d.glassCommand("blist"), true);
+                    t.check("blist runs exclude", root.d.glassCommand("blist"), true);
                     t.check("the domain is saved", root.d.pluginData.excludedSites, [{
                             "domain": "proton.me"
                         }]);
@@ -792,7 +792,7 @@ Item {
                     root.mark = root.syncCalls().length;
                     root.d.glassCommand("fix");
                     root.d.launcherAction({
-                        "kind": "blist",
+                        "kind": "exclude",
                         "host": "mail.proton.me",
                         "domain": "proton.me",
                         "source": "companion"
@@ -800,16 +800,16 @@ Item {
                     t.check("already excluded: a toast each, no save", [root.toasts(), PluginService.saves.length], [[["info", "proton.me is already excluded"], ["info", "proton.me is already excluded"]], 0]);
                     t.check("and no sync", root.syncCalls().length, root.mark);
 
-                    // unblist, not live (no add-on acknowledged)
+                    // include, not live (no add-on acknowledged)
                     ToastService.reset();
                     root.d.toastCtx = Logic.newToastContext();
                     Proc.setResult(root.syncId, root.syncWith(0, ["0f1e2d3c4b5a"]), 0);
-                    t.check("unblist runs", IpcRegistry.call("browserGlass", "includeCurrent"), "OK");
+                    t.check("includeCurrent runs", IpcRegistry.call("browserGlass", "includeCurrent"), "OK");
                     t.check("the entry is dropped", root.d.pluginData.excludedSites, []);
                     Proc.flush();
                     t.check("not live: after a restart, no generic restart toast", root.toasts(), [["info", "proton.me back under glass — applies after a restart"]]);
                     Proc.flush();
-                    t.check("unblist of a site not excluded", [root.d.glassCommand("unblist"), root.toasts().slice(-1)[0]], [true, ["info", "proton.me is not excluded"]]);
+                    t.check("unblist (the old name) of a site not excluded", [root.d.glassCommand("unblist"), root.toasts().slice(-1)[0]], [true, ["info", "proton.me is not excluded"]]);
 
                     // A site from the session file, older than 10 s
                     ToastService.reset();
@@ -858,6 +858,48 @@ Item {
                     t.check("an unknown command", IpcRegistry.call("browserGlass", "glass", "nope"), "unknown command: nope");
                     t.check("glass list by IPC", IpcRegistry.call("browserGlass", "glass", "list"), "OK");
 
+                    // Opacity: saved with its override, synced at once, toasted
+                    // once synced
+                    ToastService.reset();
+                    PluginService.saves = [];
+                    t.check("glass opacity 70", IpcRegistry.call("browserGlass", "glass", "opacity 70"), "OK");
+                    t.check("saved with its override", PluginService.saves, [["browserGlass", "opacity", 70], ["browserGlass", "opacityOverride", true]]);
+                    t.check("the opacity sync is asked for with no debounce", root.syncCalls().slice(-1)[0].debounceMs, 0);
+                    t.check("the opacity goes to the sync", root.d.currentSettingsText().indexOf("0.7") >= 0, true);
+                    Proc.flush();
+                    t.check("its toast once synced", root.toasts(), [["info", "Glass opacity 70%"]]);
+                    Proc.flush();
+                    ToastService.reset();
+                    t.check("a bare value, kept within 20 and 100", [IpcRegistry.call("browserGlass", "glass", "150"), root.d.pluginData.opacity], ["OK", 100]);
+                    Proc.flush();
+                    t.check("100: no glass", ToastService.log.map(x => [x.message, x.details]), [["Glass opacity 100%", "No glass at 100%"]]);
+                    Proc.flush();
+                    t.check("a value with another command: unknown", IpcRegistry.call("browserGlass", "glass", "on 70"), "unknown command: on 70");
+
+                    // Sync: a toast once done
+                    ToastService.reset();
+                    root.mark = root.syncCalls().length;
+                    t.check("glass sync", IpcRegistry.call("browserGlass", "glass", "sync"), "OK");
+                    t.check("a sync with no debounce", [root.syncCalls().length, root.syncCalls().slice(-1)[0].debounceMs], [root.mark + 1, 0]);
+                    Proc.flush();
+                    t.check("synced toast", root.toasts(), [["info", "Browser Glass synced"]]);
+                    Proc.flush();
+
+                    // Status, opacity without a value, settings: the settings
+                    // page, on their category, once the launcher closed
+                    PopoutService.reset();
+                    t.check("glass status, opacity, settings", ["status", "opacity", "settings"].map(x => IpcRegistry.call("browserGlass", "glass", x)), ["OK", "OK", "OK"]);
+                    t.check("not opened yet", PopoutService.opened, []);
+                    t.check("settings keeps the last category", [PluginService.getGlobalVar("browserGlass", "settingsCategory", ""), PluginService.getGlobalVar("browserGlass", "settingsQuery", null)], ["opacity", ""]);
+
+                    // The copied URL
+                    ToastService.reset();
+                    Proc.setResult(root.pasteId, "not a url\n", 0);
+                    t.check("glass clipboard", IpcRegistry.call("browserGlass", "glass", "clipboard"), "OK");
+                    Proc.flush();
+                    t.check("it reads the clipboard", [Proc.lastCommand(root.pasteId), root.toasts()], [["dms", "cl", "paste"], [["warning", "The clipboard holds no web address"]]]);
+                    ToastService.reset();
+
                     // A request while a sync may run: an urgent one follows it
                     root.d.requestSync("windowrules");
                     root.d.book = Object.assign({}, root.d.book, {
@@ -877,7 +919,7 @@ Item {
                     // Refusals: warnings
                     ToastService.reset();
                     NiriService.windows = [];
-                    root.d.glassCommand("blist");
+                    root.d.glassCommand("exclude");
                     t.check("no window: a warning", root.toasts(), [["warning", "No browser in the foreground"]]);
                     NiriService.windows = [{
                             "id": 8,
@@ -903,6 +945,7 @@ Item {
             {
                 "wait": 2200,
                 "run": () => {
+                    t.check("the settings page opened for each", PopoutService.opened, ["plugin:browserGlass", "plugin:browserGlass", "plugin:browserGlass"]);
                     t.check("no answer: a warning with a hint", ToastService.log.map(x => [x.level, x.message, x.details]), [["warning", "Current site not found", "try again in a few seconds"]]);
                     t.check("the wait is over", root.d.siteWaiters.length, 0);
                     Proc.flush();
@@ -924,7 +967,7 @@ Item {
                     PluginService.pluginDaemonInstances = instances;
                     const launcher = launcherComponent.createObject(root);
                     const c = controllerComponent.createObject(root);
-                    const blist = () => c.performSearch(launcher, "").filter(i => i.bgCmd === "blist")[0];
+                    const blist = () => c.performSearch(launcher, "").filter(i => i.bgCmd === "exclude")[0];
                     NiriService.windows = root.browserWindow("Proton Mail");
                     Proc.setResult(root.siteId, t.readFile("contract/active-site-companion.json"), 0);
                     t.check("first Browse view, nothing known: no site yet", [blist().comment, blist().bgSite], ["Finding the current site…", null]);

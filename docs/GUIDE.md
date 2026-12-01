@@ -168,7 +168,7 @@ A dedicated style for `example.org` covers `example.org` and its subdomains, exc
 
 **Excluded sites** get none of the three: they keep their normal background. An exclusion covers the domain as entered and its subdomains: excluding `example.org` also excludes `docs.example.org`, while excluding `www.example.org` leaves `example.org` alone. **Exclude copied URL** takes the host of the address in your clipboard and drops a leading `www.`, so it excludes the whole site. It answers with a toast: *Site excluded from glass*, *Site already excluded*, or *The clipboard holds no web address*.
 
-**From the launcher** (`gs blist`, see the [README](../README.md#launcher)), the exclusion is the *registrable domain* of the open page: the name you could register, found with the bundled [Public Suffix List](https://publicsuffix.org). `account.example.org` gives `example.org` and `a.b.co.uk` gives `b.co.uk`. A site under a shared hosting suffix such as `user.github.io` is excluded as it is, never every site under `github.io`. A host that is itself a public suffix (`github.io`) is refused with *Address not supported*, since excluding it would exclude every site under it. Addresses such as `localhost` and IPv4 addresses are taken as they are; IPv6 addresses are not supported either. The toast names what was excluded. `gs unblist` removes every exclusion that covers the open page, so it removes `example.org` as well as `account.example.org`; its line and toast name the exclusions it removes (`account.example.org` for one made with **Exclude copied URL**). **Exclude copied URL** keeps the host you copied, as before: you chose it yourself.
+**From the launcher** (`exclude site` or `exclure site`, see the [README](../README.md#launcher)), the exclusion is the *registrable domain* of the open page: the name you could register, found with the bundled [Public Suffix List](https://publicsuffix.org). `account.example.org` gives `example.org` and `a.b.co.uk` gives `b.co.uk`. A site under a shared hosting suffix such as `user.github.io` is excluded as it is, never every site under `github.io`. A host that is itself a public suffix (`github.io`) is refused with *Address not supported*, since excluding it would exclude every site under it. Addresses such as `localhost` and IPv4 addresses are taken as they are; IPv6 addresses are not supported either. The toast names what was excluded. `include site` (`remettre site`) removes every exclusion that covers the open page, so it removes `example.org` as well as `account.example.org`; its line and toast name the exclusions it removes (`account.example.org` for one made with **Exclude copied URL**). **Exclude copied URL** keeps the host you copied, as before: you chose it yourself.
 
 **Switching a dedicated style off** in **Dedicated site styles** removes that site's tailored style; the site still counts as having one, so the generic style does not take its place. It keeps the plain page rule of step 1.
 
@@ -349,7 +349,7 @@ If you used the earlier script version of Browser Glass (v0), v1 takes over with
 
 | You do | Result |
 | --- | --- |
-| Switch **Glass** off (widget, settings, `gs off` in the launcher, `dms ipc call browserGlass toggle`) | The style files turn neutral and the browsers follow the DMS window opacity again after a restart. Everything stays installed, ready to turn back on |
+| Switch **Glass** off (widget, settings, `glass off` or `verre off` in the launcher, `dms ipc call browserGlass toggle`) | The style files turn neutral and the browsers follow the DMS window opacity again after a restart. Everything stays installed, ready to turn back on |
 | Disable the plugin in **Settings → Plugins** | Full uninstall: everything restored (toast *Browser Glass disabled: restoring the browsers*) |
 | Delete the plugin folder while DMS runs | The same full uninstall, started on its own |
 
@@ -391,7 +391,7 @@ Running the uninstall twice is harmless.
 Firefox reads `userChrome.css`, `userContent.css` and `user.js` only at start-up. Browser Glass writes the change at once and tells you which browser to restart.
 Two changes need no restart. Switching DMS between light and dark: the style files hold both tints, and the browser follows the system light/dark scheme live. DMS writes its mode to the system scheme only with **Settings → Theme → Portal & terminals → Sync with portal** on; the settings page says so when it is off. And, with [Live control](#live-control), excluding a site or putting it back.
 
-**Why does `gs off` still ask for a restart?**
+**Why does `glass off` still ask for a restart?**
 Turning the glass on or off changes the browser's own bars, which the browser reads only at start-up, so it is not live. The window follows at once (niri's rule changes), and the browser's bars and pages follow at its next restart, as with the widget's switch.
 
 **Why does a light website stay white in dark mode?**
@@ -404,7 +404,7 @@ Yes, since 1.4.2. Firefox release, ESR and Beta builds only load add-ons signed 
 Yes. Since 1.4.2 it loads the signed add-on. With the unsigned one (an older version, or a changed `extension/`) its add-ons page shows the companion as *could not be verified*, as it does for every unsigned add-on; this is normal and does not stop it.
 
 **What about private windows?**
-The companion does not run in private windows, and the browser does not record them in its session either. Browser Glass tells a private window by its title. So `gs blist` refuses there (*Private window: site not detected*), and a private window shows a change of the excluded sites only after a restart. Glass itself works there as usual.
+The companion does not run in private windows, and the browser does not record them in its session either. Browser Glass tells a private window by its title. So `exclude site` refuses there (*Private window: site not detected*), and a private window shows a change of the excluded sites only after a restart. Glass itself works there as usual.
 
 **And frames inside a page?**
 With Live control, frames (a captcha, an embedded video or form) keep their own background, so their text stays readable on the glass. Without it they follow the generic rule.

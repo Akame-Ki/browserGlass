@@ -4,13 +4,14 @@ import qs.Services
 import "components/logic.js" as Logic
 import "components/launcher.js" as Launcher
 
-// The launcher's glass commands: "glass" or "gs", then on, off, blist (fix),
-// unblist or list (components/launcher.js). DMS asks for items with the raw
+// The launcher's glass commands, asked for in a phrase ("verre off", "exclude
+// this site", "plus transparent") or with a shortcut ("glass", "gs";
+// components/launcher.js has the grammar). DMS asks for items with the raw
 // query (the daemon saves noTrigger: true) and runs the one picked; the
-// daemon does the work (launcherAction()) and knows the current site
-// (siteFor(): it asks for an update once an answer is back, which DMS's
-// Browse view with an empty query ignores; meanwhile an older answer for the
-// same window is shown, provisional).
+// daemon does the work (glassCommand(), launcherAction()) and knows the
+// current site (siteFor(): it asks for an update once an answer is back,
+// which DMS's Browse view with an empty query ignores; meanwhile an older
+// answer for the same window is shown, provisional).
 Item {
     id: root
 
@@ -39,22 +40,30 @@ Item {
     function getItems(query) {
         // The plugin view (Browse entry, Plugins tab) also takes the bare
         // command words and lists every site: only the call stack tells it
-        // from the global search
-        const parsed = Launcher.parseQuery(query);
-        const view = (parsed === null || Launcher.isListQuery(parsed)) && Launcher.fromPluginView(new Error().stack);
-        const q = Launcher.queryFor(query, view);
+        // from the global search, read only when the query is not ours or
+        // lists the sites (cheaper than any guard on the text)
+        let q = Launcher.queryFor(query, false);
+        let view = false;
+        if ((q === null || q.list) && Launcher.fromPluginView(new Error().stack)) {
+            view = true;
+            q = Launcher.queryFor(query, true);
+        }
         if (q === null)
             return [];
         const d = root.daemon();
         const state = {
             "site": Launcher.needsSite(q) && d ? d.siteFor(true) : null,
             "excludedSites": root.setting("excludedSites", []),
-            "glassEnabled": root.setting("glassEnabled", true) !== false
+            "glassEnabled": root.setting("glassEnabled", true) !== false,
+            "opacityOverride": root.setting("opacityOverride", false) === true,
+            "opacity": root.setting("opacity", 85),
+            "status": root.service.getGlobalVar(Logic.PLUGIN_ID, "status", null),
+            "lastSync": root.service.getGlobalVar(Logic.PLUGIN_ID, "lastSync", null),
+            "glassActive": root.service.getGlobalVar(Logic.PLUGIN_ID, "glassActive", false) === true
         };
-        const items = Launcher.itemsFor(query, state, view);
-        return items.map(it => Object.assign({}, it, {
+        return Launcher.queryItems(q, state, view).map(it => Object.assign({}, it, {
                 "name": it.nameTr ? root.tr(it.name, it.nameArg) : it.name,
-                "comment": it.comment ? root.tr(it.comment, it.commentArg) : ""
+                "comment": [it.comment ? root.tr(it.comment, it.commentArg) : ""].concat(it.commentMore.map(p => root.tr(p[0], p[1]))).filter(x => x !== "").join(" · ")
             }));
     }
 
@@ -75,6 +84,6 @@ Item {
                 "kind": item.bgCmd
             }));
         else if (item.bgCmd !== "none")
-            d.glassCommand(item.bgCmd);
+            d.glassCommand(item.bgValue !== null && item.bgValue !== undefined ? item.bgCmd + " " + item.bgValue : item.bgCmd);
     }
 }

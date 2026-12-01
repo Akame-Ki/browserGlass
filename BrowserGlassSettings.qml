@@ -132,6 +132,21 @@ PluginSettings {
                 })
         }
 
+        // The daemon opens the page on a category (launcher, IPC) while it
+        // may be shown already: DMS keeps that page, so it follows the vars
+        Connections {
+            target: root.service
+            function onGlobalVarChanged(pluginId, varName) {
+                if (pluginId !== Logic.PLUGIN_ID)
+                    return;
+                const value = root.service.getGlobalVar(Logic.PLUGIN_ID, varName, "");
+                if (varName === "settingsCategory" && value && value !== view.current)
+                    view.current = value;
+                else if (varName === "settingsQuery" && (value || "") !== view.query)
+                    view.query = value || "";
+            }
+        }
+
         // Ctrl+F reaches the field from anywhere in the window; "/" only
         // arrives here when no text field has taken it, so a slash typed into
         // a field still works

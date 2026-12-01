@@ -5,8 +5,9 @@ import "components/logic.js" as Logic
 import "components/launcher.js" as Launcher
 
 // BrowserGlassLauncher.qml and components/launcher.js: which queries are
-// ours, the items for each command (ids, ranks, comments for the current
-// site, as active-site answers it), the empty list, the plan of each action
+// ours (French and English phrases, shortcuts), the items for each command
+// (ids, ranks, comments for the current site, as active-site answers it),
+// the empty list, the plan of each action
 // (what it saves, its toasts) and the toast once its sync is done. A fake
 // daemon records what the launcher asks of it; Controller.qml calls
 // getItems() as DMS's launcher does (plugin view, global search).
@@ -18,6 +19,8 @@ Item {
     }
 
     readonly property string pid: "browserGlass"
+    // Every command, as "glass" alone lists them
+    readonly property var every: ["on", "off", "exclude", "include", "list", "opacity", "clipboard", "status", "sync", "settings"]
 
     property var launcher: null
     property var daemon: null
@@ -89,6 +92,19 @@ Item {
     function cmds(query) {
         return items(query).map(i => i.bgCmd);
     }
+    // A query as text: null, "list:<filter>" or its commands, best first
+    // ("exclude, off", "opacity 70", "opacity -10")
+    function ask(query, pluginView) {
+        const q = Launcher.queryFor(query, pluginView === true);
+        if (q === null)
+            return null;
+        if (q.list)
+            return "list:" + q.filter;
+        return q.cmds.map(c => typeof c.value === "number" ? c.cmd + " " + c.value : (typeof c.delta === "number" ? c.cmd + " " + (c.delta > 0 ? "+" : "") + c.delta : c.cmd)).join(", ");
+    }
+    function corpus(name, pairs) {
+        t.check(name, pairs.map(p => [p[0], ask(p[0])]), pairs);
+    }
 
     Component.onCompleted: t.steps([
         {
@@ -114,26 +130,29 @@ Item {
                 // --- Queries ------------------------------------------------
                 t.check("not ours", ["", "g", "gsettings", "glassy", "gsx", "list", "firefox", " gl", "glass-on"].map(q => items(q).length), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
                 t.check("not ours: null", [null, undefined].map(q => Launcher.parseQuery(q)), [null, null]);
-                t.check("gs: the five commands", cmds("gs"), ["on", "off", "blist", "unblist", "list"]);
-                t.check("glass: the same", cmds("glass"), ["on", "off", "blist", "unblist", "list"]);
-                t.check("a trailing space", cmds("gs "), ["on", "off", "blist", "unblist", "list"]);
-                t.check("any case: GS Fix is blist", cmds("GS Fix"), ["blist"]);
-                t.check("prefixes", ["gs b", "gs f", "gs u", "gs l", "gs o", "gs on", "glass of", "gs unb"].map(cmds), [["blist"], ["blist"], ["unblist"], ["list"], ["on", "off"], ["on"], ["off"], ["unblist"]]);
+                const every = root.every;
+                t.check("gs: every command, most useful first", cmds("gs"), every);
+                t.check("glass, verre, vitre, browser glass: the same", ["glass", "verre", "Vitre", "browser glass"].map(cmds), [every, every, every, every]);
+                t.check("a trailing space", cmds("gs "), every);
+                t.check("any case: GS Fix is exclude", cmds("GS Fix"), ["exclude"]);
+                t.check("prefixes", ["gs b", "gs f", "gs u", "gs l", "gs o", "gs on", "glass of", "gs unb", "verre ex", "gs s"].map(cmds), [["exclude"], ["exclude"], ["include"], ["list"], ["on", "off", "opacity"], ["on"], ["off"], ["include"], ["exclude"], ["status", "sync", "settings"]]);
                 t.check("an unknown word: nothing", cmds("gs zzz"), []);
                 t.check("parseQuery", Launcher.parseQuery("  Glass  LIST  proton me "), {
                     "word": "list",
                     "rest": "proton me"
                 });
-                t.check("commandOf", ["on", "FIX", "blist", "unb", "l", "o", "", "nope"].map(Launcher.commandOf), ["on", "blist", "blist", "unblist", "list", "", "", ""]);
+                t.check("commandOf: new and old names", ["on", "FIX", "blist", "unb", "l", "o", "", "nope", "exclude", "include", "resync", "sett"].map(Launcher.commandOf), ["on", "exclude", "exclude", "include", "list", "", "", "", "exclude", "include", "sync", "settings"]);
 
                 // --- Items ----------------------------------------------------
                 const all = items("gs");
-                t.check("unique ids", new Set(all.map(i => i.id)).size, 5);
-                t.check("ids", all.map(i => i.id), ["browserGlass:on", "browserGlass:off", "browserGlass:blist", "browserGlass:unblist", "browserGlass:list"]);
-                t.check("_preScored keeps the order", all.map(i => i._preScored), [1000, 999, 998, 997, 996]);
-                t.check("icons", all.map(i => i.icon), ["material:blur_on", "material:blur_off", "material:block", "material:undo", "material:list"]);
-                t.check("keywords: name and alias", all[2].keywords, ["blist", "fix"]);
-                t.check("names", all.map(i => i.name), ["Glass on", "Glass off", "Exclude the current site", "Put the current site back under glass", "Excluded sites"]);
+                t.check("unique ids", new Set(all.map(i => i.id)).size, 10);
+                t.check("ids", all.map(i => i.id), every.map(c => "browserGlass:" + c));
+                t.check("_preScored keeps the order", all.map(i => i._preScored), [1000, 999, 998, 997, 996, 995, 994, 993, 992, 991]);
+                t.check("icons", all.map(i => i.icon), ["material:blur_on", "material:blur_off", "material:block", "material:undo", "material:list", "material:opacity", "material:content_paste", "material:info", "material:sync", "material:settings"]);
+                t.check("keywords: name and old names", all[2].keywords, ["exclude", "blist", "fix"]);
+                t.check("names", all.map(i => i.name), ["Turn the glass on", "Turn the glass off", "Exclude the current site", "Put the current site back under glass", "Excluded sites", "Glass opacity", "Exclude copied URL", "Glass status", "Sync", "Browser Glass settings"]);
+                t.check("what Enter does", all.slice(5).map(i => i.comment), ["Now 85% — Enter: open the opacity settings, or type a value such as glass 70", "The site of the copied URL, with its subdomains", "No status yet", "Apply the settings to the browsers now", "Open the plugin's settings page"]);
+                t.check("no value: opacity opens its settings", [all[5].bgCmd, all[5].bgValue], ["opacity", null]);
                 t.check("glass state and list count", [all[0].comment, all[4].comment], ["Glass is on", "No excluded sites"]);
                 t.check("the site is still unknown", [all[2].comment, all[2].bgSite], ["Finding the current site…", null]);
                 t.check("the daemon was asked for it", root.daemon.calls.filter(c => c[0] === "siteFor").length > 0, true);
@@ -143,6 +162,88 @@ Item {
                 t.check("no site asked for on, off or list", root.daemon.calls, []);
                 SettingsData.setPluginSetting(root.pid, "glassEnabled", false);
                 t.check("glass off shown", items("gs on")[0].comment, "Glass is off");
+            }
+        },
+        {
+            "run": () => {
+                root.fresh([]);
+                // --- Phrases, French and English ---------------------------------
+                corpus("short forms, French", [["verre off", "off"], ["verre on", "on"], ["verre 70", "opacity 70"], ["exclure site", "exclude"], ["remettre site", "include"], ["sites exclus", "list:"], ["état verre", "status"], ["sync verre", "sync"], ["réglages verre", "settings"]]);
+                corpus("short forms, English", [["glass off", "off"], ["glass 70", "opacity 70"], ["glass 70%", "opacity 70"], ["glass 70 %", "opacity 70"], ["exclude site", "exclude"], ["include site", "include"], ["excluded sites", "list:"], ["glass status", "status"], ["glass sync", "sync"], ["glass settings", "settings"]]);
+                corpus("phrases, French", [["désactive la transparence", "off"], ["ne mets pas de verre sur ce site", "exclude, off"], ["exclure le lien copié", "clipboard"], ["rends le verre plus transparent", "opacity -10"], ["active le verre", "on"], ["pas de verre ici", "exclude, off"], ["réactive le verre ici", "include, on"], ["retire ce site des exclusions", "include, list"], ["exclure ce site", "exclude"], ["débloquer ce site", "include"], ["moins opaque", "opacity -10"], ["plus opaque", "opacity +10"], ["opacité du verre", "opacity"], ["opacité 50", "opacity 50"], ["liste des sites exclus", "list:"], ["sites exclus git", "list:git"], ["synchroniser le verre", "sync"], ["paramètres du verre", "settings"], ["état du verre", "status"], ["supprime le verre", "off"]]);
+                corpus("phrases, English", [["turn the glass off", "off"], ["turn the glass on", "on"], ["no glass on this site", "exclude, off"], ["put this site back under glass", "include, on"], ["exclude the copied url", "clipboard"], ["more opaque", "opacity +10"], ["more transparent", "opacity -10"], ["less transparent", "opacity +10"], ["exclude this site", "exclude"], ["block this site", "exclude"], ["unblock this site", "include"], ["glass off here", "exclude, off"], ["remove this site from the list", "include, list"], ["show excluded sites", "list:"], ["excluded sites git", "list:git"], ["glass off for the copied link", "clipboard, off"], ["status of the glass", "status"], ["open glass settings", "settings"], ["browser glass settings", "settings"], ["disable glass", "off"]]);
+                corpus("accents, case and punctuation do not count", [["desactive la transparence", "off"], ["ETAT DU VERRE", "status"], ["Désactive le verre !", "off"], ["exclure l'url copiée", "clipboard"], ["verre, 70 %", "opacity 70"]]);
+                corpus("the last word cut short", [["exclure si", "exclude"], ["exclude si", "exclude"], ["désactive le ve", "off"], ["sync ver", "sync"], ["verre of", "off"], ["désactive le verre sur ce si", "exclude, off"], ["sites excl", "list:"], ["exclure si ", null]]);
+                corpus("one typo in a word of 5 letters or more", [["exlure site", "exclude"], ["désactive la trasparence", "off"], ["dsactive le verre", "off"], ["glass setings", "settings"], ["exclude the coppied url", "clipboard"], ["glas off", null]]);
+                corpus("opacity: kept within 20 and 100, transparency is its complement", [["verre 10", "opacity 20"], ["verre 0", "opacity 20"], ["glass 150", "opacity 100"], ["glass 100", "opacity 100"], ["transparence 30", "opacity 70"], ["transparence 90", "opacity 20"], ["transparency 70", "opacity 30"]]);
+                corpus("a swap of two neighbour letters is one typo", [["exculre site", "exclude"], ["désactvie le verre", "off"], ["glass statsu", "status"], ["excluded sitse", "list:"], ["exclure sitte", "exclude"]]);
+                corpus("a common word one letter from ours is no typo", [["supprimer le titre", null], ["enlever le titre", null], ["mettre un titre", null], ["mettre à la terre", null], ["remove the class", null], ["class on", null], ["turn off there", null], ["power off here", null], ["unlock this page", null], ["clock here", null], ["remote site", null], ["black page", null], ["mets la plage", null], ["vivre sans", null]]);
+                corpus("a change: a sign, or more and less with a number", [["increase opacity by 20", "opacity +20"], ["augmente l'opacité de 20", "opacity +20"], ["baisse l'opacité de 10", "opacity -10"], ["lower opacity by 30", "opacity -30"], ["more transparent by 20", "opacity -20"], ["plus transparent de 20", "opacity -20"], ["glass +10", "opacity +10"], ["verre -10", "opacity -10"], ["opacité +10", "opacity +10"], ["transparence +10", "opacity -10"], ["monte l'opacité", "opacity +10"]]);
+                corpus("a number with another intent: only with % or next to the glass word", [["glass off for 5 minutes", "off"], ["désactive le verre 10 min", "off"], ["turn the glass off for 1 hour", "off"], ["verre sur 2 écrans", null], ["glass off 50%", "opacity 50, off"], ["verre off 50 percent", "opacity 50, off"]]);
+                corpus("negations: n't, and plus without a quality word", [["don't put glass on this site", "exclude, off"], ["don’t put glass on this site", "exclude, off"], ["don't exclude this site", "include"], ["don't turn off glass", "on"], ["don't disable glass", "on"], ["ne mets plus de transparence sur ce site", "exclude, off"], ["no more transparency on this site", "exclude, off"], ["plus de verre sur ce site", "exclude, off"], ["aucun verre sur ce site", "exclude, off"], ["plus transparent", "opacity -10"]]);
+                corpus("putting the site in the list excludes it", [["mets ce site dans les exclusions", "exclude, list"], ["put this site in the excluded list", "exclude, list"], ["ajoute ce site aux exclusions", "exclude, list"], ["add this site to excluded sites", "exclude, list"], ["enable exclusion for this site", "exclude, list"], ["ne mets pas ce site dans les exclusions", "include, list"]]);
+                corpus("list synonyms", [["sites bloqués", "list:"], ["blocked sites", "list:"], ["blacklisted sites", "list:"], ["liste noire", "list:"], ["excluded site", "list:"], ["liste des exclusions", "list:"], ["voir les exclusions", "list:"], ["show exclusions", "list:"], ["liste des sites exclus du verre", "list:"]]);
+                corpus("the words after the list filter it", [["excluded sites info", "list:info"], ["excluded sites page", "list:page"], ["excluded sites on", "list:on"], ["sites exclus li", "list:li"], ["sites exclus links", "list:links"], ["excluded si", "list:"]]);
+                corpus("more words: tab, domain, blur, ignore, allow, config", [["ignore this site", "exclude"], ["skip this site", "exclude"], ["allow this site", "include"], ["unexclude site", "include"], ["stop excluding this site", "include"], ["exclude this tab", "exclude"], ["exclure cet onglet", "exclude"], ["exclure ce domaine", "exclude"], ["blur off", "off"], ["flou off", "off"], ["configure glass", "settings"], ["stop glass", "off"], ["start glass", "on"], ["éteignez le verre", "off"], ["remettez le verre", "on"]]);
+                corpus("an intent aimed at something else is not ours", [["disable javascript on this site", null], ["block ads on this site", null], ["bloquer les pubs sur ce site", null], ["désactiver les notifications du site", null], ["supprimer les cookies du site", null], ["glass off for youtube", null], ["glass off for yo", "off"], ["exclude youtube.com", null]]);
+                corpus("an object aimed at something else is not ours", [["désactiver le verre sur github", null], ["désactive le verre pour youtube", null], ["turn off glass for youtube", null], ["disable the glass on github", null], ["pas de verre pour github.com", null], ["enlève le verre de youtube", null], ["remets le verre sur youtube", null], ["réactive le verre pour github", null], ["exclure le site github.com", null], ["exclude site github.com", null], ["mets le verre en pause", null], ["mets le verre à jour", null], ["remove page numbers", null], ["remove page breaks", null], ["remove pages from pdf", null], ["enlever les pages blanches", null], ["remove site from favorites", null], ["supprimer le site des favoris", null], ["more opaque glass bottle", null]]);
+                corpus("but not an ignored word, and a shortcut's glass word may be followed by anything", [["désactive le verre partout", "off"], ["turn the glass on everywhere", "on"], ["désactive le verre du navigateur", "off"], ["exclure ce site internet", "exclude"], ["exclure le site en cours", "exclude"], ["désactive le verre complètement", "off"], ["glass switch off", "off"]]);
+                corpus("a plural acts on the site only with a list word", [["supprimer des pages", null], ["rétablir les onglets", null], ["remettre les onglets", null], ["retire des exclusions", "include, list"], ["add to blacklist", "exclude, list"]]);
+                corpus("the plural of ours, or a common word, is no typo", [["plus de verres", null], ["on verra", null], ["coupe ongles", null], ["supprimer les domaines", null]]);
+                corpus("after a number, a last word cut short is a % word", [["verre de 25 cl", null], ["verre 70 pou", "opacity 70"], ["verre de 25 cl ", null]]);
+                corpus("blacklist: the list, or the site in it", [["remove this site from the blacklist", "include, list"], ["enlève ce site de la liste noire", "include, list"], ["show blacklist", "list:"], ["show the blacklist", "list:"], ["blacklist this site", "exclude, list"], ["blacklist", null], ["blacklist github", null]]);
+                corpus("a negation alone takes an object, not a verb", [["le verre ne marche pas", null], ["le verre ne fonctionne pas", null], ["glass not working", null], ["glass doesn't work", null], ["le verre ne marche plus", null], ["je ne veux pas de verre sur ce site", "exclude, off"], ["je ne veux plus de verre sur ce site", "exclude, off"], ["no more glass here", "exclude, off"], ["sans verre sur ce site", "exclude, off"]]);
+                corpus("a question asks the status", [["pourquoi le verre ne marche pas", "status"], ["pourquoi pas de verre sur ce site", "status"], ["why is there no glass on this site", "status"], ["why is the glass off", "status"], ["pourquoi ce site", null], ["désactive le verre pou", "off"]]);
+                corpus("a word that is ours with nothing to act on", [["find on page", null], ["search on this site", null], ["zoom on page", null], ["site on", null], ["page not found", null], ["no page", null], ["not here", null], ["mettre en page", null]]);
+                corpus("shortcuts: accents do not count", [["verre é", "exclude"], ["verre e", "exclude"]]);
+                const notOurs = ["firefox", "settings", "réglages", "status", "list", "on", "off", "sync", "exclure", "page", "site web", "glassdoor", "verres", "gsettings", "opacity", "", "open settings", "firefox settings", "turn off wifi", "désactiver le bluetooth", "on off", "le site de la mairie", "settings page", "sync settings", "glass of water", "glasses", "transparent", "exclude this", "plus", "copied", "status bar", "remove pages from pdf", "supprimer le site des favoris", "rétablir les onglets", "coupe ongles", "on verra", "le verre ne marche pas"];
+                corpus("not ours: no plugin object, or no intent", notOurs.map(q => [q, null]));
+                root.daemon.calls = [];
+                t.check("not ours: no items", notOurs.map(q => items(q).length).filter(n => n > 0), []);
+                t.check("not ours: no site lookup", root.daemon.calls, []);
+
+                // --- Opacity, status, sync, settings items -----------------------
+                let it = items("verre 70")[0];
+                t.check("an opacity value", [it.id, it.name, it.comment, it.bgCmd, it.bgValue], ["browserGlass:opacity:70", "Glass opacity 70%", "Now 85%", "opacity", 70]);
+                t.check("100: no glass", items("glass 100")[0].comment, "Now 85% · No glass at 100%");
+                SettingsData.setPluginSetting(root.pid, "opacityOverride", true);
+                SettingsData.setPluginSetting(root.pid, "opacity", 60);
+                t.check("more transparent: from the override", [items("plus transparent")[0].name, items("plus transparent")[0].comment, items("more opaque")[0].bgValue], ["Glass opacity 50%", "Now 60%", 70]);
+                SettingsData.setPluginSetting(root.pid, "opacity", 95);
+                t.check("more opaque at 95: 100, no glass", [items("moins transparent")[0].bgValue, items("moins transparent")[0].comment], [100, "Now 95% · No glass at 100%"]);
+                SettingsData.setPluginSetting(root.pid, "opacityOverride", false);
+                PluginService.setGlobalVar(root.pid, "status", {
+                    "glass": {
+                        "active": true,
+                        "reason": "active",
+                        "opacity": 0.8,
+                        "opacity_source": "dms"
+                    },
+                    "browsers": [{
+                            "family": "firefox",
+                            "restart_needed": true
+                        }, {
+                            "family": "chromium",
+                            "restart_needed": false
+                        }]
+                });
+                PluginService.setGlobalVar(root.pid, "glassActive", true);
+                t.check("opacity without the override: the status", items("verre 70")[0].comment, "Now 80%");
+                t.check("status: its headline, opacity and the browsers to restart", items("glass status")[0].comment, "Glass is on · Opacity 80%, from the DMS window rules · Restart " + Logic.familyNames([{
+                        "family": "firefox"
+                    }])[0] + " to see the change");
+                root.daemon.calls = [];
+                ["glass off", "verre 70", "glass sync", "glass status", "glass settings", "exclure le lien copié", "opacité du verre"].forEach(q => root.launcher.executeItem(items(q)[0]));
+                t.check("running them: by name, the opacity with its value", root.daemon.calls, [["glassCommand", "off"], ["glassCommand", "opacity 70"], ["glassCommand", "sync"], ["glassCommand", "status"], ["glassCommand", "settings"], ["glassCommand", "clipboard"], ["glassCommand", "opacity"]]);
+                items("glass off here");
+                t.check("a phrase about the site asks for it", root.daemon.calls.filter(c => c[0] === "siteFor").length, 1);
+
+                // --- parseCommand: the IPC and the items' names --------------------
+                const parsed = ["exclude", "fix", "blist", "unblist", "include", "opacity 70", "70", "70%", "opacity", "opacity 500", "5", "sync", "resync", "status", "settings", "clipboard", "nope", "", "on 70", "on off"].map(x => {
+                    const c = Launcher.parseCommand(x);
+                    return c === null ? null : (c.value === null ? c.cmd : c.cmd + " " + c.value);
+                });
+                t.check("parseCommand", parsed, ["exclude", "exclude", "exclude", "include", "include", "opacity 70", "opacity 70", "opacity 70", "opacity", "opacity 100", "opacity 20", "sync", "sync", "status", "settings", "clipboard", null, null, null, null]);
             }
         },
         {
@@ -170,19 +271,19 @@ Item {
                 t.check("the launcher asks for a provisional answer", root.daemon.lastProvisional, true);
                 root.daemon.site = fixture("session");
                 list = items("gs");
-                t.check("session: covered by github.io, unblist names that entry", [list[2].comment, list[3].comment], ["user.github.io is already excluded", "github.io is excluded"]);
+                t.check("session: covered by github.io, include names that entry", [list[2].comment, list[3].comment], ["user.github.io is already excluded", "github.io is excluded"]);
                 root.fresh(["https://account.proton.me/login"]);
                 root.daemon.site = fixture("companion");
                 list = items("gs");
-                t.check("host-only exclusion: unblist names the host, not the domain", [list[2].comment, list[3].comment], ["proton.me — with its subdomains", "account.proton.me is excluded"]);
+                t.check("host-only exclusion: include names the host, not the domain", [list[2].comment, list[3].comment], ["proton.me — with its subdomains", "account.proton.me is excluded"]);
                 root.fresh(["proton.me"]);
                 root.daemon.site = fixture("companion");
                 list = items("gs");
-                t.check("domain exclusion: unblist names the domain", list[3].comment, "proton.me is excluded");
+                t.check("domain exclusion: include names the domain", list[3].comment, "proton.me is excluded");
                 root.fresh(["proton.me", "account.proton.me"]);
                 root.daemon.site = fixture("companion");
                 list = items("gs");
-                t.check("two covering exclusions: unblist names both, as its toast", list[3].comment, "proton.me, account.proton.me is excluded");
+                t.check("two covering exclusions: include names both, as its toast", list[3].comment, "proton.me, account.proton.me is excluded");
                 root.fresh([{
                         "domain": "github.io"
                     }, "example.org"]);
@@ -202,19 +303,19 @@ Item {
                 root.daemon.site = fixture("companion");
                 root.daemon.calls = [];
                 root.launcher.executeItem(items("gs b")[0]);
-                t.check("blist with the site shown", root.daemon.calls.filter(c => c[0] !== "siteFor"), [["launcherAction", {
+                t.check("exclude with the site shown", root.daemon.calls.filter(c => c[0] !== "siteFor"), [["launcherAction", {
                                 "host": "account.proton.me",
                                 "domain": "proton.me",
                                 "source": "companion",
                                 "age": null,
-                                "kind": "blist"
+                                "kind": "exclude"
                             }]]);
                 root.daemon.site = null;
                 root.daemon.calls = [];
                 root.launcher.executeItem(items("gs unblist")[0]);
                 root.launcher.executeItem(items("gs off")[0]);
                 root.launcher.executeItem(items("gs list")[0]);
-                t.check("no site yet, off: by name (the daemon waits for the site)", root.daemon.calls.filter(c => c[0] !== "siteFor"), [["glassCommand", "unblist"], ["glassCommand", "off"], ["launcherAction", {
+                t.check("no site yet, off: by name (the daemon waits for the site)", root.daemon.calls.filter(c => c[0] !== "siteFor"), [["glassCommand", "include"], ["glassCommand", "off"], ["launcherAction", {
                                 "host": "github.io",
                                 "domain": "github.io",
                                 "source": "list",
@@ -255,7 +356,8 @@ Item {
                 I18n.registerPluginTranslations(root.pid, JSON.parse(t.readFile("translations/fr.json")));
                 root.daemon.site = fixture("companion");
                 list = items("gs");
-                t.check("French names and comments", [list[0].name, list[2].name, list[2].comment, list[4].comment], ["Verre activé", "Exclure le site courant", "proton.me — avec ses sous-domaines", "Aucun site exclu"]);
+                t.check("French names and comments", [list[0].name, list[2].name, list[2].comment, list[4].comment], ["Activer le verre", "Exclure le site courant", "proton.me — avec ses sous-domaines", "Aucun site exclu"]);
+                t.check("French opacity", [items("verre 100")[0].name, items("verre 100")[0].comment], ["Opacité du verre 100\u00a0%", "Actuellement 85\u00a0% · Pas de verre à 100\u00a0%"]);
                 I18n.unregisterPluginTranslations(root.pid);
             }
         },
@@ -271,30 +373,30 @@ Item {
                         "domain": "*.example.com"
                     }, "x.org"];
                 const yt = {
-                    "kind": "blist",
+                    "kind": "exclude",
                     "host": "www.youtube.com",
                     "domain": "www.youtube.com",
                     "source": "companion"
                 };
                 let p = Launcher.planAction(yt, shaped);
-                t.check("blist: a URL entry covers its host, no duplicate", [p.save, p.toasts.map(x => [x.text, x.textArg])], [null, [["%1 is already excluded", "www.youtube.com"]]]);
+                t.check("exclude: a URL entry covers its host, no duplicate", [p.save, p.toasts.map(x => [x.text, x.textArg])], [null, [["%1 is already excluded", "www.youtube.com"]]]);
                 p = Launcher.planAction(Object.assign({}, yt, {
                     "host": "mail.example.com",
                     "domain": "example.com"
                 }), shaped);
-                t.check("blist: a *. entry covers the domain", p.save, null);
+                t.check("exclude: a *. entry covers the domain", p.save, null);
                 p = Launcher.planAction(Object.assign({}, yt, {
-                    "kind": "unblist"
+                    "kind": "include"
                 }), shaped);
-                t.check("unblist removes a URL entry", p.save.value, [{
+                t.check("include removes a URL entry", p.save.value, [{
                         "domain": "*.example.com"
                     }, "x.org"]);
                 p = Launcher.planAction(Object.assign({}, yt, {
-                    "kind": "unblist",
+                    "kind": "include",
                     "host": "a.example.com",
                     "domain": "example.com"
                 }), shaped);
-                t.check("unblist removes a *. entry", p.save.value, ["https://www.youtube.com/", "x.org"]);
+                t.check("include removes a *. entry", p.save.value, ["https://www.youtube.com/", "x.org"]);
                 p = Launcher.planAction({
                     "kind": "list-remove",
                     "domain": "example.com",
@@ -308,7 +410,7 @@ Item {
                 for (let i = 0; i < 15; i++)
                     many.push("site" + (i < 10 ? "0" : "") + i + ".org");
                 let list = Launcher.listItems("", many);
-                t.check("15 sites: 9 and one 'more' item", [list.length, list.slice(0, 9).every(i => i.bgCmd === "list-remove"), list[9].bgCmd, list[9].bgSite, list[9].name, list[9].nameArg], [10, true, "none", null, "%1 more: type gs list <filter>", "6"]);
+                t.check("15 sites: 9 and one 'more' item", [list.length, list.slice(0, 9).every(i => i.bgCmd === "list-remove"), list[9].bgCmd, list[9].bgSite, list[9].name, list[9].nameArg], [10, true, "none", null, "%1 more: type excluded sites <filter>", "6"]);
                 t.check("it ranks last", list[9]._preScored < list[8]._preScored, true);
                 t.check("10 sites: all shown", Launcher.listItems("", many.slice(0, 10)).map(i => i.bgCmd).indexOf("none"), -1);
                 t.check("a filter narrows it", Launcher.listItems("site1", many).map(i => i.name), ["site10.org", "site11.org", "site12.org", "site13.org", "site14.org"]);
@@ -317,11 +419,13 @@ Item {
                 // --- The plugin view: bare command words -----------------------
                 const dms = "performSearch@file:///usr/share/quickshell/dms/Modals/DLauncherV2/Controller.qml:1436\n";
                 t.check("fromPluginView", [Launcher.fromPluginView("getItems@file:///p/BrowserGlassLauncher.qml:40\n" + dms), Launcher.fromPluginView("getItems@x:1\n_performPluginPhase@file:///d/Controller.qml:900\n" + dms), Launcher.fromPluginView("getItems@x:1\n_refreshPluginResults@file:///d/Controller.qml:9\n"), Launcher.fromPluginView("performSearch@file:///other/Thing.qml:3\n"), Launcher.fromPluginView(undefined)], [true, false, false, false, false]);
-                t.check("queryFor: bare words in the plugin view only", [Launcher.queryFor("on", true).word, Launcher.queryFor("", true).word, Launcher.queryFor(" list x", true).rest, Launcher.queryFor("on", false), Launcher.queryFor("", false), Launcher.queryFor("gs off", true).word], ["on", "", "x", null, null, "off"]);
+                t.check("queryFor: bare words in the plugin view only", [ask("on", true), ask("", true).split(", ").length, ask(" list x", true), ask("70", true), ask("on"), ask(""), ask("gs off", true)], ["on", 10, "list:x", "opacity 70", null, null, "off"]);
+                t.check("queryFor: phrases in the plugin view", [ask("switch off", true), ask("make it 70", true), ask("rends 70", true), ask("switch off")], ["off", "opacity 70", "opacity 70", null]);
                 root.fresh(["a.org"]);
                 const c = controller.createObject(root);
-                t.check("Browse view, empty query: the commands", c.performSearch(root.launcher, "").map(i => i.bgCmd), ["on", "off", "blist", "unblist", "list"]);
+                t.check("Browse view, empty query: the commands", c.performSearch(root.launcher, "").map(i => i.bgCmd), root.every);
                 t.check("Browse view: bare words", [c.performSearch(root.launcher, "on").map(i => i.bgCmd), c.performSearch(root.launcher, "list").map(i => i.name), c.performSearch(root.launcher, "gs of").map(i => i.bgCmd)], [["on"], ["a.org"], ["off"]]);
+                t.check("Browse view: phrases without a glass word", [c.performSearch(root.launcher, "switch off").map(i => i.bgCmd), c.performSearch(root.launcher, "make it 70").map(i => i.bgValue)], [["off"], [70]]);
                 t.check("global empty query (home page): nothing", [c._performPluginPhase(root.launcher, "").length, c._performPluginPhase(root.launcher, "on").length], [0, 0]);
                 t.check("a typed global query: prefix only", [c._pluginQueryItems(root.launcher, "on").length, c._pluginQueryItems(root.launcher, "gs on").map(i => i.bgCmd)], [0, ["on"]]);
                 t.check("called directly: prefix only", [items("").length, items("on").length], [0, 0]);
@@ -336,14 +440,14 @@ Item {
             "run": () => {
                 // --- Plans: what an action saves and toasts -------------------------
                 const site = {
-                    "kind": "blist",
+                    "kind": "exclude",
                     "host": "account.proton.me",
                     "domain": "proton.me",
                     "source": "companion",
                     "age": null
                 };
                 let p = Launcher.planAction(site, []);
-                t.check("blist saves the domain", p.save, {
+                t.check("exclude saves the domain", p.save, {
                     "key": "excludedSites",
                     "value": [{
                             "domain": "proton.me"
@@ -367,17 +471,17 @@ Item {
                     "host": "www.gov.uk",
                     "domain": "www.gov.uk"
                 }), []);
-                t.check("blist of www.gov.uk saves www.gov.uk, never the public suffix gov.uk", [p.save.value, p.pending.domain], [[{
+                t.check("exclude of www.gov.uk saves www.gov.uk, never the public suffix gov.uk", [p.save.value, p.pending.domain], [[{
                             "domain": "www.gov.uk"
                         }], "www.gov.uk"]);
                 p = Launcher.planAction(Object.assign({}, site, {
-                    "kind": "unblist",
+                    "kind": "include",
                     "host": "example.com",
                     "domain": "example.com"
                 }), [{
                         "domain": "www.example.com"
                     }]);
-                t.check("unblist: a www. entry does not cover the bare domain", p.save, null);
+                t.check("include: a www. entry does not cover the bare domain", p.save, null);
                 p = Launcher.planAction(Object.assign({}, site, {
                     "domain": "user.github.io"
                 }), [{
@@ -385,7 +489,7 @@ Item {
                     }]);
                 t.check("covered by a parent domain", p.save, null);
                 p = Launcher.planAction(Object.assign({}, site, {
-                    "kind": "unblist"
+                    "kind": "include"
                 }), [{
                         "domain": "proton.me"
                     }, {
@@ -393,25 +497,25 @@ Item {
                     }, {
                         "domain": "x.org"
                     }]);
-                t.check("unblist drops every covering entry", p.save.value, [{
+                t.check("include drops every covering entry", p.save.value, [{
                         "domain": "x.org"
                     }]);
                 t.check("and waits for its sync, naming the entries removed", [p.pending.kind, p.pending.domain], ["include", "proton.me, account.proton.me"]);
                 p = Launcher.planAction(Object.assign({}, site, {
-                    "kind": "unblist"
+                    "kind": "include"
                 }), ["https://account.proton.me/", "x.org"]);
-                t.check("unblist of a host-only exclusion names the host", [p.save.value, p.pending.domain], [["x.org"], "account.proton.me"]);
+                t.check("include of a host-only exclusion names the host", [p.save.value, p.pending.domain], [["x.org"], "account.proton.me"]);
                 t.check("its toast too", Launcher.toastFor(p.pending, Logic.parseSync('{"glass":true,"live":{"hosts":1,"acked":1}}', 0), true).textArg, "account.proton.me");
                 p = Launcher.planAction(Object.assign({}, site, {
-                    "kind": "unblist"
+                    "kind": "include"
                 }), ["proton.me"]);
-                t.check("unblist of a domain exclusion names the domain", p.pending.domain, "proton.me");
+                t.check("include of a domain exclusion names the domain", p.pending.domain, "proton.me");
                 p = Launcher.planAction(Object.assign({}, site, {
-                    "kind": "unblist"
+                    "kind": "include"
                 }), [{
                         "domain": "mail.proton.me"
                     }]);
-                t.check("unblist of a site not excluded", [p.save, p.toasts.map(x => x.text)], [null, ["%1 is not excluded"]]);
+                t.check("include of a site not excluded", [p.save, p.toasts.map(x => x.text)], [null, ["%1 is not excluded"]]);
                 p = Launcher.planAction({
                     "kind": "list-remove",
                     "domain": "proton.me",
@@ -437,7 +541,7 @@ Item {
                     }]);
                 // Refusals: warnings, no save
                 const refusals = Logic.SITE_ERRORS.concat(["failed", "new_code"]).map(code => Launcher.planAction(Object.assign({
-                        "kind": "blist"
+                        "kind": "exclude"
                     }, fixture(code === "failed" || code === "new_code" ? "private" : code), code === "failed" || code === "new_code" ? {
                         "error": code
                     } : {}), []));
@@ -466,9 +570,9 @@ Item {
                 }), []).pending, live, true);
                 t.check("a recent session: no mention", fresh.details, "");
                 const inc = Launcher.planAction(Object.assign({}, site, {
-                    "kind": "unblist"
+                    "kind": "include"
                 }), ["proton.me"]).pending;
-                t.check("unblist toasts", [Launcher.toastFor(inc, live, true).text, Launcher.toastFor(inc, notLive, true).text], ["%1 back under glass", "%1 back under glass — applies after a restart"]);
+                t.check("include toasts", [Launcher.toastFor(inc, live, true).text, Launcher.toastFor(inc, notLive, true).text], ["%1 back under glass", "%1 back under glass — applies after a restart"]);
                 const rm = Launcher.planAction({
                     "kind": "list-remove",
                     "domain": "proton.me",

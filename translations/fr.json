@@ -20,9 +20,6 @@
   "%1 is not excluded": {
     "%1 is not excluded": "%1 n'est pas exclu"
   },
-  "%1 more: type gs list <filter>": {
-    "%1 more: type gs list <filter>": "%1 de plus : tapez gs list <filtre>"
-  },
   "%1 of %2 styles shown, %3 switched off": {
     "%1 of %2 styles shown, %3 switched off": "%1 styles affichés sur %2, %3 désactivés"
   },
@@ -259,6 +256,12 @@
   },
   "Glass on": {
     "Glass on": "Verre activé"
+  },
+  "Turn the glass on": {
+    "Turn the glass on": "Activer le verre"
+  },
+  "Turn the glass off": {
+    "Turn the glass off": "Désactiver le verre"
   },
   "Glass on, but not shown": {
     "Glass on, but not shown": "Verre activé, mais pas affiché"
@@ -556,5 +559,44 @@
   },
   "Live control is off: the pages get the basic glass. Turn it on in the settings for site dark themes, veiled bars and sharp text.": {
     "Live control is off: the pages get the basic glass. Turn it on in the settings for site dark themes, veiled bars and sharp text.": "Le contrôle en direct est désactivé : les pages n'ont que le verre de base. Activez-le dans les réglages pour les thèmes sombres des sites, les barres voilées et le texte net."
+  },
+  "Glass opacity": {
+    "Glass opacity": "Opacité du verre"
+  },
+  "Glass opacity %1%": {
+    "Glass opacity %1%": "Opacité du verre %1 %"
+  },
+  "Now %1%": {
+    "Now %1%": "Actuellement %1 %"
+  },
+  "Now %1% — Enter: open the opacity settings, or type a value such as glass 70": {
+    "Now %1% — Enter: open the opacity settings, or type a value such as glass 70": "Actuellement %1 % — Entrée : ouvrir les réglages d'opacité, ou tapez une valeur comme verre 70"
+  },
+  "No glass at 100%": {
+    "No glass at 100%": "Pas de verre à 100 %"
+  },
+  "The site of the copied URL, with its subdomains": {
+    "The site of the copied URL, with its subdomains": "Le site de l'URL copiée, avec ses sous-domaines"
+  },
+  "Open the plugin's settings page": {
+    "Open the plugin's settings page": "Ouvrir la page de réglages"
+  },
+  "Glass status": {
+    "Glass status": "État du verre"
+  },
+  "Sync": {
+    "Sync": "Synchroniser"
+  },
+  "Apply the settings to the browsers now": {
+    "Apply the settings to the browsers now": "Appliquer les réglages aux navigateurs maintenant"
+  },
+  "Browser Glass synced": {
+    "Browser Glass synced": "Browser Glass synchronisé"
+  },
+  "Browser Glass settings": {
+    "Browser Glass settings": "Réglages de Browser Glass"
+  },
+  "%1 more: type excluded sites <filter>": {
+    "%1 more: type excluded sites <filter>": "%1 de plus : tapez sites exclus <filtre>"
   }
 }
