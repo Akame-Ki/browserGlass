@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Google Maps is readable again on a darkened page.** The Google style clears the background Dark Reader gives white surfaces and the fill of every button, so the search box, the chips, the weather card and the zoom buttons became see-through over the light map, their light text unreadable. On Maps only, they keep their own dark fills (light ones without Dark Reader), and the account bar's veil is round like Maps' other controls instead of a square box. Google Search keeps its glass.
 - **The settings no longer jump back to Status when a setting changes.** DMS reloads the whole plugin on each saved setting (it does so for any plugin with a launcher), and the page came back on Status with the search cleared. It now comes back on the category and search it had.
 
 ## [1.4.5] - 2026-11-28

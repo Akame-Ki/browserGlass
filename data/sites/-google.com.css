@@ -1,0 +1,15 @@
+/* Google Maps (an html of itemtype schema.org/Place: never Search). The map
+   stays a light picture under the glass, so the floating controls over it keep
+   their own fills that the Google style clears for Search: the search box, the
+   chips and the cards (Dark Reader's white, see-through there) and the zoom
+   buttons (a button's fill, cleared). The account bar's veil takes the round
+   shape of Maps' other controls instead of a square box. */
+html[itemtype$="schema.org/Place"] {
+  --darkreader-background-ffffff: initial !important;
+}
+html[itemtype$="schema.org/Place"] button[jsaction*="zoom.onZoom"] {
+  background-color: var(--darkreader-bg--t5e3e1a7b68d9f779, var(--t5e3e1a7b68d9f779)) !important;
+}
+html[itemtype$="schema.org/Place"] div:has(> #gb) {
+  border-radius: 24px !important;
+}
