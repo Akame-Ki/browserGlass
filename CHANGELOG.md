@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- **A site's menus stay over its header** (with Live control). A header Browser Glass veils is lifted to the highest z-index of what it holds, so its own menus stay over the page. A hidden part counted too: GitHub's idle loading bar, at 99999, put the whole header, the repository tabs included, over the menus GitHub opens above the page (the user menu went under the tabs). Only what the header shows counts now; a menu it shows later lifts it at the next click, hover or change.
+
 ## [1.5.2] - 2026-12-02
 
 ### Added

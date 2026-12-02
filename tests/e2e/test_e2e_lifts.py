@@ -20,7 +20,10 @@ theme, and a light page Dark Reader darkens:
     fixed sheet at 400 keeps no stacking context of its own: the sheet
     stays over the hero cards at 98 after it;
   - a lifted header whose site adds a flyout at 300 later is lifted to 300:
-    the flyout stays over the hero at 200 after it.
+    the flyout stays over the hero at 200 after it;
+  - a header holding a hidden part at a high z-index (GitHub's idle loading
+    bar: fixed, opacity 0, at 99999) is not lifted by it: the menu the page
+    opens in its portal at 1000 (the user menu) stays over the header's tabs.
 """
 
 import os
@@ -114,6 +117,25 @@ html, body {margin:0; background:%(page)s; color:%(text)s}
 <span style="position:relative; z-index:5">Cart</span></header>
 <div id="zhero"><h1>Hero</h1></div>
 <div id="long">%(lorem)s</div>
+</body></html>""" % {"page": page, "text": text, "lorem": dk.TEXT * 10}
+
+
+def portal_page(page, text):
+    return """<!doctype html><html><head><meta charset="utf-8"><style>
+html, body {margin:0; background:%(page)s; color:%(text)s}
+#gwrap {position:relative}
+#loader {position:fixed; top:0; left:0; width:100%%; height:2px; z-index:99999; opacity:0; background:blue}
+#ghead {height:104px; background:%(page)s}
+#gbar, #gtabs {height:52px; display:flex; gap:24px; align-items:center}
+#portal {position:absolute; top:0; left:0; width:100%%; z-index:1000}
+#umenu {position:absolute; top:40px; left:40px; width:300px; height:300px; background:%(page)s}
+#long {height:300vh}
+</style></head><body>
+<div id="gwrap"><span id="loader"></span><header id="ghead">
+<div id="gbar"><nav><a href="#">Home</a> <a href="#">Explore</a></nav></div>
+<nav id="gtabs"><a href="#">Code</a> <a href="#">Issues</a> <a href="#">Insights</a></nav></header></div>
+<div id="long">%(lorem)s</div>
+<div id="portal"><div id="umenu" role="menu"><a href="#">Set status</a> <a href="#">Profile</a></div></div>
 </body></html>""" % {"page": page, "text": text, "lorem": dk.TEXT * 10}
 
 
@@ -218,6 +240,16 @@ class LiftsE2E(unittest.TestCase):
              "document.querySelector('#zhead a').dispatchEvent(new FocusEvent('focusin', {bubbles: true}));")
         self.assertTrue(b.wait_for("return document.elementFromPoint(100, 200).closest('#fly, #zhero').id === 'fly';",
                                    mn.WAIT_TIMEOUT), "the late flyout under the hero")
+
+    def test_hidden_part_no_lift(self):
+        self.run_cases(portal_page, self.check_portal)
+
+    def check_portal(self, b, veil):
+        self.assertTrue(b.wait_for("return !!document.querySelector('#gwrap[%s], #ghead[%s]');" % (BAR, BAR),
+                                   mn.WAIT_TIMEOUT), "the header not veiled")
+        time.sleep(SETTLED_S)
+        # the user menu over the header's tabs row (y 78)
+        self.assertEqual(b.js(ON_TOP, 100, 78, "#umenu, #ghead"), "umenu", "the portal menu under the header")
 
 
 if __name__ == "__main__":

@@ -2447,13 +2447,18 @@ function inertBars(pinned) {
 const HEAD_Z = 1;
 const lifts = new Map();
 
-// The highest z-index of the positioned elements an element holds, HEAD_Z
-// at least.
+// The highest z-index of the positioned elements an element holds and
+// shows, HEAD_Z at least. A hidden part never lifts the header: GitHub's
+// idle loading bar (fixed, 2px, opacity 0, at 99999) would put its whole
+// header, the repository tabs included, over the menus the page opens in its
+// portal at 1000 (the user menu). A part shown later lifts it at the next
+// pass (a click, a hover, a transition's end, a change of the page).
 function headZ(el) {
   let z = HEAD_Z;
   for (const part of el.querySelectorAll("*")) {
     const style = getComputedStyle(part);
-    if (style.position !== "static")
+    if (style.position !== "static"
+        && part.checkVisibility({visibilityProperty: true, opacityProperty: true}))
       z = Math.max(z, parseInt(style.zIndex, 10) || 0);
   }
   return String(z);
