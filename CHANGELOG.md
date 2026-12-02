@@ -3,6 +3,13 @@
 All notable changes to Browser Glass are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **The settings page no longer reloads without end while it is open.** A setting row saved the value it had just loaded (the opacity slider's 85 over a stored 86), and DMS reloads the plugin and the page on each save, so the page kept reloading and the Opacity category could stay blank. A value already stored is no longer saved again.
+- **`pour cent` counts as `%`** in the launcher: `opacité 60 pour cent` sets the opacity to 60.
+
 ## [1.5.0] - 2026-12-02
 
 ### Added

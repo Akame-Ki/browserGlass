@@ -227,6 +227,23 @@ PluginSettings {
                         width: parent.width
                         spacing: Theme.spacingL
 
+                        // The setting rows find their settings up their
+                        // parents, so they meet this before root. A DMS row
+                        // saves the value it loads (85 → a stored 86), and
+                        // DMS reloads the plugin and this page on each save
+                        // while the page is open: an endless reload. A value
+                        // already stored is not saved again. root.service, not
+                        // root.pluginService: this binding may update after
+                        // DMS asks the rows to load.
+                        readonly property var pluginService: root.service
+                        function loadValue(key, fallback) {
+                            return root.loadValue(key, fallback);
+                        }
+                        function saveValue(key, value) {
+                            if (JSON.stringify(root.loadValue(key, undefined)) !== JSON.stringify(value))
+                                root.saveValue(key, value);
+                        }
+
                         StatusPage {
                             view: view
                             settings: root

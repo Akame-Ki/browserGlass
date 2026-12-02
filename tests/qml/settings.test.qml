@@ -682,6 +682,35 @@ Item {
             "run": () => {
                 t.check("sites asked for", root.daemon.calls, [["refreshStatusIfIdle"], ["loadSites"]]);
                 t.ok("daemon there", !control("noDaemon").visible);
+                // Built as DMS does it: pluginService comes after the page,
+                // over settings that are not the defaults
+                root.page.destroy();
+                SettingsData.pluginSettings = {
+                    "browserGlass": {
+                        "enabled": true,
+                        "opacity": 86,
+                        "opacityOverride": true,
+                        "siteTheme": "dark",
+                        "darkPages": false,
+                        "liveControl": true,
+                        "glassEnabled": false,
+                        "genericStyle": false
+                    }
+                };
+                PluginService.saves = [];
+                root.page = pageComponent.createObject(root);
+                root.page.pluginService = PluginService;
+            }
+        },
+        {
+            // DMS reloads the plugin, this page with it, on each save while
+            // the page is open: a page that saved what it loaded never stopped
+            "wait": 30,
+            "run": () => {
+                t.check("stored values shown", ["opacity", "opacityOverride", "siteTheme", "darkPages", "liveControl", "glassEnabled", "genericStyle"].map(n => control(n).value), [86, true, "dark", false, true, false, false]);
+                t.check("loading saves nothing", PluginService.saves, []);
+                control("opacity").value = 70;
+                t.check("a change still saves", PluginService.saves, [[root.pid, "opacity", 70]]);
                 root.page.destroy();
                 root.page = null;
             }

@@ -151,6 +151,8 @@ A short toast confirms each action: *Glass on*, *Glass off*, *Glass on, but not 
 
 The Browser Glass results come after the apps whose name matches, ten lines at most: with more than ten excluded sites, `excluded sites` shows nine and a line *N more: type excluded sites <filter>* (narrow it with `excluded sites exa`; the plugin's own view shows them all). Excluding with the launcher takes the whole site (`example.org`), while **Exclude copied URL** takes the host you copied (`account.example.org`, without a leading `www.`).
 
+Another launcher plugin can take the same words first: a timer plugin may read `glass 70` as 70 minutes. Add `%` (`glass 70%`, `verre 70 pour cent`), or drag Browser Glass up in **Settings → Launcher → Plugin visibility**.
+
 ## Settings
 
 Open **Settings → Plugins → Browser Glass**. A search field sits on top, the categories on the left (**Status**, **Opacity**, **Pages**, **Sites**, **Live control**, **Files & uninstall**, **Help**), and the open category on the right.

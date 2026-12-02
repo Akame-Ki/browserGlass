@@ -48,7 +48,7 @@
 // under with for please stp svp browser navigateur turn web internet now
 // again encore aussi also too toujours always complètement completely
 // définitivement partout everywhere current actuel cours effet effect %,
-// percent, pourcent.
+// percent, pourcent, (pour) cent.
 //
 // A phrase is ours only with an object and an intent (two meaningful words
 // or more). It is not ours when the word right after an on, off, exclude
@@ -195,7 +195,7 @@ var LEXICON = [
     ["more", "more augmente augmenter increase raise monte monter"],
     ["more plus", "plus"],
     ["less", "moins less baisse baisser diminue diminuer decrease lower reduis reduire reduce"],
-    ["stop pct", "% percent pourcent pourcents"],
+    ["stop pct", "% percent pourcent pourcents cent"],
     ["stop", "le la les l de du des d un une au aux en sur sous dans pour par avec ce cet cette ces the a an this that to at by of in into from under with for please pls stp svp merci browser navigateur turn web internet now maintenant again encore aussi also too toujours always completement completely definitivement partout everywhere current actuel actuelle courant courante cours effet effect peu"]
 ];
 var LEX = _lexicon(LEXICON);
