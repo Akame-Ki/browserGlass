@@ -43,6 +43,8 @@
 //   more      more augmente increase raise monte | less  moins less baisse
 //             diminue decrease lower réduis reduce | plus: more with a
 //             quality word or a number, else "no more" (plus de verre)
+//   default   défaut default dms auto reset réinitialiser: the opacity of
+//             DMS (the override off)
 // Ignored: le la les l' de du des d' un une au aux en sur sous dans pour
 // par avec ce cet cette ces the a an this that to at by of in into from
 // under with for please stp svp browser navigateur turn web internet now
@@ -69,6 +71,8 @@
 //              intent a number counts only with "%" or next to the glass
 //              word, never before an unknown word ("glass off for 5
 //              minutes" is off)
+//              The default word instead of a number: "default" ("glass
+//              default", "opacité par défaut", "reset opacity")
 //   clipboard  the copied address with exclude ("exclure le lien copié"),
 //              or with off and a glass word
 //   list       the excluded sites, when no word before the last list word
@@ -118,7 +122,8 @@
 //    commentArg, commentMore, bgCmd, bgValue, bgSite}
 //   commentMore  more [text, arg] parts the launcher adds to the comment
 //   bgCmd   a COMMANDS name, "list-remove" or "none"
-//   bgValue the opacity an opacity item sets (null: open its settings)
+//   bgValue the opacity an opacity item sets, "default" for DMS's (the
+//           override off), null: open its settings
 //   bgSite  the current site the item showed ({host, domain, source, age}),
 //           null until it is known, or while it is provisional (the item
 //           then runs by name and the daemon asks for the site again)
@@ -194,6 +199,7 @@ var LEXICON = [
     ["not", "ne n pas no not sans without jamais never aucun aucune stop"],
     ["more", "more augmente augmenter increase raise monte monter"],
     ["more plus", "plus"],
+    ["default", "defaut default dms auto reset reinitialiser reinitialise"],
     ["less", "moins less baisse baisser diminue diminuer decrease lower reduis reduire reduce"],
     ["stop pct", "% percent pourcent pourcents cent"],
     ["stop", "le la les l de du des d un une au aux en sur sous dans pour par avec ce cet cette ces the a an this that to at by of in into from under with for please pls stp svp merci browser navigateur turn web internet now maintenant again encore aussi also too toujours always completement completely definitivement partout everywhere current actuel actuelle courant courante cours effet effect peu"]
@@ -277,6 +283,8 @@ function launcherText(key) {
         return "Glass opacity %1%";
     case "opacityNow":
         return "Now %1%";
+    case "opacityDefault":
+        return "Glass opacity from DMS";
     case "opacityHint":
         return "Now %1% — Enter: open the opacity settings, or type a value such as glass 70";
     case "noGlass":
@@ -407,13 +415,15 @@ function clampOpacity(n) {
 }
 
 // The command of an item or of the IPC (`glass "exclude"`, `glass "opacity
-// 70"`, `glass "70"`): {cmd, value} (value: the opacity, else null), or
-// null when it names none
+// 70"`, `glass "70"`, `glass "default"`): {cmd, value} (value: the opacity,
+// "default", else null), or null when it names none
 function parseCommand(text) {
     var words = String(text === undefined || text === null ? "" : text).trim().toLowerCase().split(WORDS_RX);
     var value = null;
-    if (VALUE_RX.test(words[words.length - 1])) {
-        value = clampOpacity(parseInt(words.pop(), 10));
+    var last = words[words.length - 1];
+    if (last === "default" || VALUE_RX.test(last)) {
+        words.pop();
+        value = last === "default" ? "default" : clampOpacity(parseInt(last, 10));
         if (words.length === 0)
             return {"cmd": "opacity", "value": value};
     }
@@ -639,7 +649,9 @@ function interpret(text) {
     // be the start of "désactive")
     var open = !TRAIL_SPACE_RX.test(raw) && words[n - 1].length >= 2 && (exact[n - 1] === null || exact[n - 1][0] === "stop");
     if (!object) {
-        var fuzzy = open && OBJECT_PREFIX[words[n - 1]] === true;
+        // A whole stop word is not an object typed ("default browser" is
+        // not "browserglass", "disable web" not "website")
+        var fuzzy = open && exact[n - 1] === null && OBJECT_PREFIX[words[n - 1]] === true;
         for (i = 0; i < n && !fuzzy; i++)
             fuzzy = exact[i] === null && _typoTags(words[i], OBJECT_TYPO_KEYS) !== null;
         if (!fuzzy)
@@ -791,6 +803,8 @@ function interpret(text) {
         _add(cmds, "opacity", clampOpacity(quality < 0 ? 100 - number : number));
     else if (relative && quality !== 0)
         _add(cmds, "opacity", null, OPACITY_STEP * (tags.more ? 1 : -1) * quality);
+    else if (tags.default === true && glass > 0)
+        _add(cmds, "opacity", "default");
     if (tags.clip && (exclude || (off && glass > 0)))
         _add(cmds, "clipboard");
     // A plural acts on the current site only with a list word ("retire des
@@ -930,6 +944,18 @@ function currentOpacity(state) {
     return Logic.DEFAULTS.opacity;
 }
 
+// The opacity DMS gives (its window rules), in percent, as the last status
+// read it; null when unknown
+function dmsOpacity(state) {
+    var s = state || {};
+    var glass = Logic._isObject(s.status) && Logic._isObject(s.status.glass) ? s.status.glass : null;
+    if (glass && typeof glass.dms_opacity === "number")
+        return Math.round(glass.dms_opacity * 100);
+    if (glass && glass.opacity_source === "dms" && typeof glass.opacity === "number")
+        return Math.round(glass.opacity * 100);
+    return null;
+}
+
 // The status item's comment, as [text, arg] parts: what the bar widget's
 // status says first (components/StatusBlock.qml headline, opacity line) and
 // the browsers to restart
@@ -983,7 +1009,16 @@ function commandItems(cmds, state) {
             var now = currentOpacity(s);
             var value = typeof list[i].value === "number" ? list[i].value : (typeof list[i].delta === "number" ? now + list[i].delta : null);
             item.commentArg = String(now);
-            if (value === null) {
+            if (list[i].value === "default") {
+                item.id += ":default";
+                item.name = launcherText("opacityDefault");
+                item.bgValue = "default";
+                // What it gives, when the status knows DMS's opacity
+                var dms = dmsOpacity(s);
+                item.comment = launcherText(dms === null ? "opacityNow" : "opacityDms");
+                if (dms !== null)
+                    item.commentArg = String(dms);
+            } else if (value === null) {
                 item.comment = launcherText("opacityHint");
             } else {
                 value = clampOpacity(value);
@@ -1200,8 +1235,8 @@ function planAction(a, excludedSites) {
 // live when the add-on of a browser acknowledged the new list, the site came
 // from the add-on (or the list) and live control is on. "glass on" while the
 // sync says glass is still off (DMS blur off, opacity 100%...) warns why.
-// The daemon's own pending kinds: {kind: "opacity", value} and {kind:
-// "sync"}.
+// The daemon's own pending kinds: {kind: "opacity", value} (value
+// "default": DMS's, which the sync gives) and {kind: "sync"}.
 function toastFor(pending, outcome, liveControl) {
     if (!Logic._isObject(pending) || !outcome || !outcome.ok)
         return null;
@@ -1214,6 +1249,16 @@ function toastFor(pending, outcome, liveControl) {
             return w;
         }
         return _toast("info", pending.on ? "on" : "off");
+    }
+    if (pending.kind === "opacity" && pending.value === "default") {
+        var d = _toast("info", "opacityDefault");
+        var synced = Logic._isObject(outcome.result) ? outcome.result.opacity : 0;
+        if (typeof synced === "number" && synced > 0) {
+            d.details = launcherText("opacityNow");
+            d.detailsTr = true;
+            d.detailsArg = String(Math.round(synced * 100));
+        }
+        return d;
     }
     if (pending.kind === "opacity") {
         var o = _toast("info", "opacitySet", pending.value);

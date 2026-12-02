@@ -100,7 +100,7 @@ Item {
             return null;
         if (q.list)
             return "list:" + q.filter;
-        return q.cmds.map(c => typeof c.value === "number" ? c.cmd + " " + c.value : (typeof c.delta === "number" ? c.cmd + " " + (c.delta > 0 ? "+" : "") + c.delta : c.cmd)).join(", ");
+        return q.cmds.map(c => c.value !== undefined && c.value !== null ? c.cmd + " " + c.value : (typeof c.delta === "number" ? c.cmd + " " + (c.delta > 0 ? "+" : "") + c.delta : c.cmd)).join(", ");
     }
     function corpus(name, pairs) {
         t.check(name, pairs.map(p => [p[0], ask(p[0])]), pairs);
@@ -189,6 +189,8 @@ Item {
                 corpus("an object aimed at something else is not ours", [["désactiver le verre sur github", null], ["désactive le verre pour youtube", null], ["turn off glass for youtube", null], ["disable the glass on github", null], ["pas de verre pour github.com", null], ["enlève le verre de youtube", null], ["remets le verre sur youtube", null], ["réactive le verre pour github", null], ["exclure le site github.com", null], ["exclude site github.com", null], ["mets le verre en pause", null], ["mets le verre à jour", null], ["remove page numbers", null], ["remove page breaks", null], ["remove pages from pdf", null], ["enlever les pages blanches", null], ["remove site from favorites", null], ["supprimer le site des favoris", null], ["more opaque glass bottle", null]]);
                 corpus("but not an ignored word, and a shortcut's glass word may be followed by anything", [["désactive le verre partout", "off"], ["turn the glass on everywhere", "on"], ["désactive le verre du navigateur", "off"], ["exclure ce site internet", "exclude"], ["exclure le site en cours", "exclude"], ["désactive le verre complètement", "off"], ["glass switch off", "off"]]);
                 corpus("a plural acts on the site only with a list word", [["supprimer des pages", null], ["rétablir les onglets", null], ["remettre les onglets", null], ["retire des exclusions", "include, list"], ["add to blacklist", "exclude, list"]]);
+                corpus("the DMS opacity: a default word with a glass word", [["glass default", "opacity default"], ["verre par défaut", "opacity default"], ["opacité par défaut", "opacity default"], ["default opacity", "opacity default"], ["reset opacity", "opacity default"], ["réinitialiser l'opacité", "opacity default"], ["verre dms", "opacity default"], ["glass auto", "opacity default"], ["verre déf", "opacity default"], ["glass 70 default", "opacity 70"], ["reset site", null], ["dms settings", null], ["default", null]]);
+                corpus("a whole ignored word last is no object being typed", [["default browser", null], ["disable browser", null], ["disable web", null], ["disable browserg", "off"]]);
                 corpus("the plural of ours, or a common word, is no typo", [["plus de verres", null], ["on verra", null], ["coupe ongles", null], ["supprimer les domaines", null]]);
                 corpus("after a number, a last word cut short is a % word", [["verre de 25 cl", null], ["verre 70 pou", "opacity 70"], ["verre de 25 cl ", null]]);
                 corpus("blacklist: the list, or the site in it", [["remove this site from the blacklist", "include, list"], ["enlève ce site de la liste noire", "include, list"], ["show blacklist", "list:"], ["show the blacklist", "list:"], ["blacklist this site", "exclude, list"], ["blacklist", null], ["blacklist github", null]]);
@@ -229,21 +231,37 @@ Item {
                 });
                 PluginService.setGlobalVar(root.pid, "glassActive", true);
                 t.check("opacity without the override: the status", items("verre 70")[0].comment, "Now 80%");
+                const dmsItem = items("glass default")[0];
+                t.check("the DMS opacity item", [dmsItem.name, dmsItem.comment, dmsItem.bgValue], ["Glass opacity from DMS", "Opacity 80%, from the DMS window rules", "default"]);
                 t.check("status: its headline, opacity and the browsers to restart", items("glass status")[0].comment, "Glass is on · Opacity 80%, from the DMS window rules · Restart " + Logic.familyNames([{
                         "family": "firefox"
                     }])[0] + " to see the change");
+                const dmsComment = glass => {
+                    PluginService.setGlobalVar(root.pid, "status", {
+                        "glass": glass
+                    });
+                    return items("glass default")[0].comment;
+                };
+                t.check("the DMS opacity item under the override: what DMS gives, else the opacity now", [dmsComment({
+                            "opacity": 0.2,
+                            "opacity_source": "override",
+                            "dms_opacity": 0.75
+                        }), dmsComment({
+                            "opacity": 0.2,
+                            "opacity_source": "override"
+                        })], ["Opacity 75%, from the DMS window rules", "Now 20%"]);
                 root.daemon.calls = [];
-                ["glass off", "verre 70", "glass sync", "glass status", "glass settings", "exclure le lien copié", "opacité du verre"].forEach(q => root.launcher.executeItem(items(q)[0]));
-                t.check("running them: by name, the opacity with its value", root.daemon.calls, [["glassCommand", "off"], ["glassCommand", "opacity 70"], ["glassCommand", "sync"], ["glassCommand", "status"], ["glassCommand", "settings"], ["glassCommand", "clipboard"], ["glassCommand", "opacity"]]);
+                ["glass off", "verre 70", "glass sync", "glass status", "glass settings", "exclure le lien copié", "opacité du verre", "verre par défaut"].forEach(q => root.launcher.executeItem(items(q)[0]));
+                t.check("running them: by name, the opacity with its value", root.daemon.calls, [["glassCommand", "off"], ["glassCommand", "opacity 70"], ["glassCommand", "sync"], ["glassCommand", "status"], ["glassCommand", "settings"], ["glassCommand", "clipboard"], ["glassCommand", "opacity"], ["glassCommand", "opacity default"]]);
                 items("glass off here");
                 t.check("a phrase about the site asks for it", root.daemon.calls.filter(c => c[0] === "siteFor").length, 1);
 
                 // --- parseCommand: the IPC and the items' names --------------------
-                const parsed = ["exclude", "fix", "blist", "unblist", "include", "opacity 70", "70", "70%", "opacity", "opacity 500", "5", "sync", "resync", "status", "settings", "clipboard", "nope", "", "on 70", "on off"].map(x => {
+                const parsed = ["exclude", "fix", "blist", "unblist", "include", "opacity 70", "70", "70%", "opacity", "opacity 500", "5", "sync", "resync", "status", "settings", "clipboard", "nope", "", "on 70", "on off", "default", "opacity default", "on default"].map(x => {
                     const c = Launcher.parseCommand(x);
                     return c === null ? null : (c.value === null ? c.cmd : c.cmd + " " + c.value);
                 });
-                t.check("parseCommand", parsed, ["exclude", "exclude", "exclude", "include", "include", "opacity 70", "opacity 70", "opacity 70", "opacity", "opacity 100", "opacity 20", "sync", "sync", "status", "settings", "clipboard", null, null, null, null]);
+                t.check("parseCommand", parsed, ["exclude", "exclude", "exclude", "include", "include", "opacity 70", "opacity 70", "opacity 70", "opacity", "opacity 100", "opacity 20", "sync", "sync", "status", "settings", "clipboard", null, null, null, null, "opacity default", "opacity default", null]);
             }
         },
         {
@@ -558,6 +576,11 @@ Item {
                 t.check("live control off: after a restart", Launcher.toastFor(ex, live, false).text, "%1 excluded — applies after a restart");
                 t.check("no add-on acknowledged: after a restart", Launcher.toastFor(ex, notLive, true).text, "%1 excluded — applies after a restart");
                 t.check("a failed sync: no toast (its error shows)", Launcher.toastFor(ex, Logic.parseSync("", 1), true), null);
+                const dmsToast = Launcher.toastFor({
+                    "kind": "opacity",
+                    "value": "default"
+                }, Logic.parseSync('{"glass":true,"opacity":0.75}', 0), true);
+                t.check("the DMS opacity toast: the opacity the sync gave", [dmsToast.text, dmsToast.details, dmsToast.detailsArg], ["Glass opacity from DMS", "Now %1%", "75"]);
                 const sess = Launcher.planAction(Object.assign({}, site, {
                     "source": "session",
                     "age": 42.4

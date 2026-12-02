@@ -598,5 +598,8 @@
   },
   "%1 more: type excluded sites <filter>": {
     "%1 more: type excluded sites <filter>": "%1 de plus : tapez sites exclus <filtre>"
+  },
+  "Glass opacity from DMS": {
+    "Glass opacity from DMS": "Opacité du verre selon DMS"
   }
 }

@@ -5,8 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-02
+
+### Added
+
+- **`glass default` in the launcher** (`verre par défaut`, `reset opacity`, `opacité par défaut`, `glass dms`): turns the opacity override off, so the browsers follow the DMS window opacity again. The toast says the opacity they now get. `dms ipc call browserGlass glass default` does the same.
+
 ### Fixed
 
+- **A query ending on `browser` or `web` no longer answers** as if `browserglass` or `website` were being typed: `default browser` or `disable web` bring up no Browser Glass line.
 - **The settings page no longer reloads without end while it is open.** A setting row saved the value it had just loaded (the opacity slider's 85 over a stored 86), and DMS reloads the plugin and the page on each save, so the page kept reloading and the Opacity category could stay blank. A value already stored is no longer saved again.
 - **`pour cent` counts as `%`** in the launcher: `opacité 60 pour cent` sets the opacity to 60.
 
@@ -404,6 +411,7 @@ First public release: a rewrite of the earlier, unpublished v0 scripts (a bash `
 
 - `browser-glass-sync` and `browser-glass-sites`, replaced by `browserglass.py`.
 
+[1.5.1]: https://github.com/lung595/browserGlass/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/lung595/browserGlass/compare/v1.4.6...v1.5.0
 [1.4.6]: https://github.com/lung595/browserGlass/compare/v1.4.5...v1.4.6
 [1.4.5]: https://github.com/lung595/browserGlass/compare/v1.4.4...v1.4.5

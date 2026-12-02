@@ -529,15 +529,17 @@ PluginComponent {
         return true;
     }
 
-    // Sets the glass opacity (percent, 20 to 100) with its override on,
-    // syncs at once and toasts once the sync is done
+    // Sets the glass opacity (percent, 20 to 100) with its override on, or
+    // for "default" turns the override off (DMS's opacity), syncs at once
+    // and toasts once the sync is done
     function setOpacity(value) {
         root.pendingToasts = root.pendingToasts.concat([{
                 "kind": "opacity",
                 "value": value
             }]);
-        root.savePluginData("opacity", value);
-        root.savePluginData("opacityOverride", true);
+        if (value !== "default")
+            root.savePluginData("opacity", value);
+        root.savePluginData("opacityOverride", value !== "default");
         root.syncNow("launcher");
     }
 

@@ -875,6 +875,14 @@ Item {
                     t.check("100: no glass", ToastService.log.map(x => [x.message, x.details]), [["Glass opacity 100%", "No glass at 100%"]]);
                     Proc.flush();
                     t.check("a value with another command: unknown", IpcRegistry.call("browserGlass", "glass", "on 70"), "unknown command: on 70");
+                    ToastService.reset();
+                    PluginService.saves = [];
+                    t.check("glass default", IpcRegistry.call("browserGlass", "glass", "default"), "OK");
+                    t.check("the override off, the opacity kept", [PluginService.saves, root.d.pluginData.opacity], [[["browserGlass", "opacityOverride", false]], 100]);
+                    t.check("synced at once", root.syncCalls().slice(-1)[0].debounceMs, 0);
+                    Proc.flush();
+                    t.check("its toast once synced", root.toasts()[0], ["info", "Glass opacity from DMS"]);
+                    Proc.flush();
 
                     // Sync: a toast once done
                     ToastService.reset();
