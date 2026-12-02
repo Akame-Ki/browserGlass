@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.5.3] - 2026-12-02
+
 ### Fixed
 
 - **A site's menus stay over its header** (with Live control). A header Browser Glass veils is lifted to the highest z-index of what it holds, so its own menus stay over the page. A hidden part counted too: GitHub's idle loading bar, at 99999, put the whole header, the repository tabs included, over the menus GitHub opens above the page (the user menu went under the tabs). Only what the header shows counts now; a menu it shows later lifts it at the next click, hover or change.
@@ -429,6 +431,7 @@ First public release: a rewrite of the earlier, unpublished v0 scripts (a bash `
 
 - `browser-glass-sync` and `browser-glass-sites`, replaced by `browserglass.py`.
 
+[1.5.3]: https://github.com/lung595/browserGlass/compare/v1.5.2...v1.5.3
 [1.5.2]: https://github.com/lung595/browserGlass/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/lung595/browserGlass/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/lung595/browserGlass/compare/v1.4.6...v1.5.0

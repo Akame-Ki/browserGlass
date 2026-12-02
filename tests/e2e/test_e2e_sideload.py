@@ -195,7 +195,8 @@ class _Sideload(unittest.TestCase):
         """Checks of a sync that deposited the signed xpi."""
         h = self.h
         self.assertEqual(out["companion"][0]["state"], "pending_restart", out)
-        self.assertEqual(out["warnings"], [], out)
+        # LibreWolf's own resist fingerprinting default is said (1.5.2), not a deposit problem
+        self.assertEqual([w for w in out["warnings"] if w["code"] != "resist_fingerprinting"], [], out)
         with open(h.xpi, "rb") as f:
             self.assertTrue(f.read() == self.signed_bytes, "not the signed xpi's bytes")
         self.assertNotIn(SIG, h.user_js(), "xpinstall.signatures.required in user.js")
