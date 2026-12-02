@@ -281,6 +281,12 @@ It only reads, and prints to your terminal only.
 ## Troubleshooting
 
 <details>
+<summary><b>Pages stay light, with dark text on the glass (LibreWolf)</b></summary>
+
+LibreWolf turns `privacy.resistFingerprinting` on by default. It tells every page that the colour scheme is light, so Browser Glass cannot darken a page and the sites never show their own dark version. Browser Glass leaves this privacy setting to you and says so in its status (*Resist fingerprinting keeps pages light*). For dark pages, open `about:config`, set `privacy.resistFingerprinting` to `false` in each profile you use, and reload the page. The same happens in any Firefox-family browser where you turned it on.
+</details>
+
+<details>
 <summary><b>Nothing changed in the browser</b></summary>
 
 Restart the browser: Firefox reads its style files only at start-up. Close **every** window of it (check that no process is left with `pgrep -a firefox`), then open it again. The widget's dot goes away once all running browsers have the latest styles.

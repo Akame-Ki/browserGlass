@@ -136,7 +136,9 @@ class BlackBoxCase(unittest.TestCase):
         fh = self.fh
         by_root = {}
         for root, folder, name, default in PROFILES:
-            fh.make_profile(root, folder, prefs={"browser.startup.page": 3})
+            # resistFingerprinting off, as for dark pages (test_rfp.py: on)
+            fh.make_profile(root, folder, prefs={"browser.startup.page": 3,
+                                                 "privacy.resistFingerprinting": False})
             by_root.setdefault(root, []).append({"name": name, "path": folder, "default": default})
         for root, entries in by_root.items():
             fh.write_profiles_ini(root, entries)

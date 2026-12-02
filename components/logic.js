@@ -75,7 +75,7 @@ var WARN_RULE_HELD = "niri_rule_held";
 var WARN_RULE_STALE = "niri_rule_stale";
 // Warning codes worth a toast (once per code and profile per session);
 // the others only show in the status block.
-var TOAST_WARNINGS = ["zen_transparency_mod", "read_only", "write_failed", "read_failed",
+var TOAST_WARNINGS = ["zen_transparency_mod", "resist_fingerprinting", "read_only", "write_failed", "read_failed",
     "data_unavailable", "state_corrupt", "state_unavailable", "backup_failed", "fork_failed"];
 
 var DEFAULTS = {
@@ -456,6 +456,8 @@ function warningText(code) {
         return "The niri rule stays until the running browsers restart";
     case "niri_rule_stale":
         return "The niri rule is out of date";
+    case "resist_fingerprinting":
+        return "Resist fingerprinting keeps pages light: turn privacy.resistFingerprinting off in about:config for dark pages";
     case "signed_xpi_unusable":
         return "The signed companion add-on could not be used: the unsigned one is used instead";
     default:

@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **A warning when `privacy.resistFingerprinting` is on** (LibreWolf's default): it gives every page the light colour scheme, so Browser Glass cannot darken a page and the sites never show their dark version, and a light page with dark text sat on the dark glass. The status, the popout and a toast now say so for each profile it concerns, with what to change in `about:config`. Browser Glass does not change the setting itself.
+
 ## [1.5.1] - 2026-12-02
 
 ### Added

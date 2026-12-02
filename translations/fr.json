@@ -257,6 +257,9 @@
   "Glass on": {
     "Glass on": "Verre activé"
   },
+  "Resist fingerprinting keeps pages light: turn privacy.resistFingerprinting off in about:config for dark pages": {
+    "Resist fingerprinting keeps pages light: turn privacy.resistFingerprinting off in about:config for dark pages": "La protection contre le pistage par empreinte garde les pages en clair : désactivez privacy.resistFingerprinting dans about:config pour des pages sombres"
+  },
   "Turn the glass on": {
     "Turn the glass on": "Activer le verre"
   },

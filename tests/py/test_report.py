@@ -58,7 +58,9 @@ class ReportCase(unittest.TestCase):
         fh = self.fh
         groups = {}
         for root, folder, name in PROFILES:
-            fh.make_profile(root, folder, prefs={"browser.startup.page": 3})
+            # resistFingerprinting off, as for dark pages (test_rfp.py: on)
+            fh.make_profile(root, folder, prefs={"browser.startup.page": 3,
+                                                 "privacy.resistFingerprinting": False})
             groups.setdefault(root, []).append({"name": name, "path": folder})
         for root, entries in groups.items():
             entries[0]["default"] = True

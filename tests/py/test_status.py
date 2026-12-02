@@ -72,7 +72,9 @@ class StatusCase(unittest.TestCase):
         groups = {}
         for rel in ALL:
             root, folder = rel.rsplit("/", 1)
-            fh.make_profile(root, folder, prefs={"browser.startup.page": 3})
+            # resistFingerprinting off, as for dark pages (test_rfp.py: on)
+            fh.make_profile(root, folder, prefs={"browser.startup.page": 3,
+                                                 "privacy.resistFingerprinting": False})
             groups.setdefault(root, []).append({"name": folder.split(".", 1)[1], "path": folder,
                                                 "default": not groups.get(root)})
         for root, entries in groups.items():

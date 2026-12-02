@@ -1032,6 +1032,55 @@ def zen_warning(pid):
                         "zen", pid)
 
 
+# privacy.resistFingerprinting (on by default in LibreWolf) answers every page
+# that the colour scheme is light: the darkening colours (_CONTENT_DARKEN,
+# under prefers-color-scheme: dark) never apply and the sites' own dark
+# versions never show, so a light page with dark text sits on the dark glass.
+# browserGlass leaves the pref to the user and warns ("resist_fingerprinting").
+WARN_RFP = "resist_fingerprinting"
+RFP_PREF = "privacy.resistFingerprinting"
+LIBREWOLF_OVERRIDES = "librewolf.overrides.cfg"
+_RFP_CFG = re.compile(r"\b(lockPref|defaultPref|pref)\s*\(\s*[\"']privacy\.resistFingerprinting[\"']"
+                      r"\s*,\s*(true|false)\s*\)")
+
+
+def resist_fingerprinting(profile, family):
+    """True when the profile folder `profile` runs with
+    privacy.resistFingerprinting on: its user_pref (prefs.js, then user.js),
+    else the default (true in LibreWolf, which a librewolf.overrides.cfg
+    beside the profiles may change; a lockPref there wins). Never raises."""
+    default, locked = family == "librewolf", None
+    root = os.path.dirname(profile)
+    # ~/.librewolf/ (and the Flatpak's) holds the profiles and the overrides;
+    # ~/.config/librewolf/ holds the profiles folder librewolf/ and the overrides
+    for folder in (root, os.path.dirname(root)) if family == "librewolf" else ():
+        try:
+            text = read_text(os.path.join(folder, LIBREWOLF_OVERRIDES), limit=PREFS_READ_LIMIT)
+        except (OSError, ValueError):
+            continue
+        for kind, value in _RFP_CFG.findall(text):
+            if kind == "lockPref":
+                locked = value == "true"
+            else:
+                default = value == "true"
+    if locked is not None:
+        return locked
+    prefs = {}
+    for name in (PREFS_JS, USER_JS):  # user.js is applied last, at startup
+        try:
+            prefs.update(parse_prefs(read_text(os.path.join(profile, name), limit=PREFS_READ_LIMIT)))
+        except (OSError, ValueError):
+            continue
+    value = prefs.get(RFP_PREF)
+    return default if value not in ("true", "false") else value == "true"
+
+
+def rfp_warning(family, pid):
+    return make_warning(WARN_RFP, "privacy.resistFingerprinting is on: pages always get the light "
+                        "colour scheme, so they stay light on the glass. Turn it off in "
+                        "about:config for dark pages.", family, pid)
+
+
 # ============================================================================
 # lockprobe
 # ============================================================================
@@ -7658,6 +7707,8 @@ def cmd_sync(args, env):
                 changed.append(profile.id)
             if profile.family == "zen" and zen_transparency(profile.path):
                 warnings.append(zen_warning(profile.id))
+            if active and settings["pagesTransparent"] and resist_fingerprinting(profile.path, profile.family):
+                warnings.append(rfp_warning(profile.family, profile.id))
         if not args.profile:
             _sync_native(ctx, args.plugin_dir)
         rule_needed, lock_states = _h1_rule_needed(ctx, active)
@@ -8732,6 +8783,8 @@ def collect_status(env):
         })
         if profile.family == "zen" and zen_transparency(profile.path):
             warnings.append(zen_warning(profile.id))
+        if glass["active"] and settings["pagesTransparent"] and resist_fingerprinting(profile.path, profile.family):
+            warnings.append(rfp_warning(profile.family, profile.id))
 
     held = []
     if niri["rule"] and not glass["active"]:
