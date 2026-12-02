@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- **No more veil boxes the page never showed** (with Live control):
+  - A row right under the site's header gets the header's veil only when it is as wide as the header. A row in the page's column (DuckDuckGo's filters) stays on the glass: its veil stepped out of the header's on both sides.
+  - A fade at the edge of a bar's scrolling row (DuckDuckGo's tabs) is see-through even when a site style cleared the bar's colour first. It left a dark strip on the veil.
+  - On a darkened page, a section in the page's own colour with no shadow and no border (SBB's home page, in a centred column) is glass, as the page around it, not a veiled box.
+  - A card laid over a coloured band (SBB's journey form, half over its red band) keeps one opaque colour, also inside a veiled panel (SBB's results). It was see-through, red at the top and grey below.
+
 ### Added
 
 - **A warning when `privacy.resistFingerprinting` is on** (LibreWolf's default): it gives every page the light colour scheme, so Browser Glass cannot darken a page and the sites never show their dark version, and a light page with dark text sat on the dark glass. The status, the popout and a toast now say so for each profile it concerns, with what to change in `about:config`. Browser Glass does not change the setting itself.

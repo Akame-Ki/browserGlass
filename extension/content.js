@@ -2022,8 +2022,6 @@ function fadePseudos(el, seen) {
 }
 
 function barPseudos() {
-  if (!pageColors.size)
-    return;
   for (const bar of [...marked("[" + BAR + "]"), ...risers]) {
     const colors = [...(barColors.get(bar) || [])];
     const ours = (color) => pageColor(color) || colors.some((c) => near(c, color));
@@ -2031,12 +2029,26 @@ function barPseudos() {
     for (let i = 0; i < kids.length && i < FILL_NODES; i++) {
       const el = kids[i];
       if (!NOT_FILLS.has(el.localName) || el.getAttribute(CANVAS) === FILL)
-        clearPseudos(el, ours);
+        clearPseudos(el, ours, faders(el, ours));
     }
   }
 }
 
-function clearPseudos(p, ours = pageColor) {
+// The colours a fade in a bar goes see-through in: the page's and the
+// bar's (ours), and a plain colour on the page's side (toned) though
+// neither is known (DuckDuckGo's row of tabs fading out at its edge into
+// its header's grey, which a site style cleared before the bar was read):
+// drawn for a surface the veil replaced, it shows as a dark strip on it.
+// Not in an element holding a picture (a scrim over a photo keeps its
+// shade), looked for once a fade asks; fades only (clearPseudos): a solid
+// pseudo-element in such a colour may be a rule.
+function faders(el, ours) {
+  let pictured = null;
+  return (color) => ours(color) || (toned(color)
+    && !(pictured ??= !!el.querySelector(CARD_MEDIA) || /url\(/.test(getComputedStyle(el).backgroundImage)));
+}
+
+function clearPseudos(p, ours = pageColor, fadeOurs = ours) {
   const fading = p.getAttribute(FADE_PSEUDO) || "", filling = p.getAttribute(FILLED) || "";
   for (const pseudo of PSEUDOS) {
     if (fading.includes(pseudo) && filling.includes(pseudo))
@@ -2044,8 +2056,8 @@ function clearPseudos(p, ours = pageColor) {
     const style = getComputedStyle(p, "::" + pseudo);
     if (style.content === "none" || style.display === "none")
       continue;
-    if (!fading.includes(pseudo) && fades(style, ours)) {
-      p.style.setProperty(FADE_IMAGE + "-" + pseudo, faded(style.backgroundImage, ours));
+    if (!fading.includes(pseudo) && fades(style, fadeOurs)) {
+      p.style.setProperty(FADE_IMAGE + "-" + pseudo, faded(style.backgroundImage, fadeOurs));
       p.setAttribute(FADE_PSEUDO, ((p.getAttribute(FADE_PSEUDO) || "") + " " + pseudo).trim());
     }
     const color = style.backgroundColor;
@@ -2622,18 +2634,26 @@ function headShape(el, w, h, held) {
 // the page's main content (Python's: a strip of site links, then its
 // brand header holding the main menu and a hero): the bar's veil too, one
 // chrome. Its hero's own panels keep their fills (not rows of it).
+// As wide means both sides within HEAD_ALIGN of the bar's: a row in the
+// page's column under a header across the window (DuckDuckGo's filters,
+// 158 px in from the left) stays in the page, or its veil would step out
+// of the bar's on both sides.
 // shortcut: compared in the window, so a header under a sticky one loses
 // the veil once scrolled under it; fine for headers in the flow.
 const HEAD_BLOCKS = "header, [role=banner]";
+const HEAD_ALIGN = 4;
 
 function underHead(el, w, h) {
   const r = el.getBoundingClientRect();
   if (r.width < 0.6 * w || r.height < BAR_MIN || r.height > h || el.closest("main, article, [role=main]")
       || !/^(static|relative)$/.test(getComputedStyle(el).position) || !siteMenus(el))
     return false;
-  for (const bar of marked("[" + BAR + "]"))
-    if (bar !== el && !floats.has(bar) && !holds(el, bar) && Math.abs(bar.getBoundingClientRect().bottom - r.top) <= EDGE)
+  for (const bar of marked("[" + BAR + "]")) {
+    const b = bar.getBoundingClientRect();
+    if (bar !== el && !floats.has(bar) && !holds(el, bar) && Math.abs(b.bottom - r.top) <= EDGE
+        && Math.abs(b.left - r.left) <= HEAD_ALIGN && Math.abs(b.right - r.right) <= HEAD_ALIGN)
       return true;
+  }
   return false;
 }
 
@@ -3489,6 +3509,14 @@ function clearGradient(el) {
 // Dark Reader's opaque fill stays, since its text was drawn on an opaque
 // card, not on a photo.
 // So does one laid over a band of a saturated colour (overBand).
+// A block flush with the page (flush: the page's own colour, FLUSH_NEAR
+// each way at most, no shadow and no border, right on the page, over no
+// band nor picture, neither a control, a link nor a label: SBB's section
+// in a centred column, its journey form on it) was never seen as a block:
+// it is a layer of the page's background, BLOCK "glass flush", and ends
+// the way up as CANVAS does; a card on it is the outermost block. A veil
+// would draw a box the page never showed, and its card would be
+// see-through, half on the red band, half on the veil.
 // An empty ::before or ::after of a block painting its colour (a band
 // along the top of a card: bands) is named in BLOCK too, and cleared, or
 // it stays an opaque dark band on the veil. The
@@ -3498,6 +3526,8 @@ function clearGradient(el) {
 const VEILED = "veil";
 const SEE_THROUGH = "glass";
 const OPAQUE = "solid";
+const FLUSH = "flush";
+const FLUSH_NEAR = 6;
 const FIELDS = "button, [role=button], select, textarea";
 
 function markBlocks(near, texts) {
@@ -3526,14 +3556,46 @@ function markBlocks(near, texts) {
     if (MEDIA.has(el.localName) || alpha(color) < SOLID || floats(el) || !plain(el, color, BLOCK_CHROMA))
       return false;
     if (!column(el, color))
-      return true;
+      return flush(el, style, color) ? FLUSH : true;
     pageColors.add(color);
     mark(el, CANVAS);
     return false;
   };
+  // the page's own colour: the body's (or the root's) as Dark Reader
+  // paints it, the generic style off for the read; read once per pass
+  let page;
+  const flush = (el, style, color) => {
+    // a control, a link or a label keeps its look
+    if (el.matches(FIELDS) || el.localName === "a"
+        || [...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.data.trim()))
+      return false;
+    const c = channels(color);
+    const close = (other) => {
+      const o = channels(other);
+      return !!c && !!o && c.every((v, i) => Math.abs(v - o[i]) <= FLUSH_NEAR);
+    };
+    if (page === undefined)
+      page = unstyled(document.body) || unstyled(document.documentElement);
+    if (!((page && close(page)) || [...pageColors].some(close))
+        || (style.boxShadow.match(PAINT) || []).some((s) => alpha(s) > 0)
+        || SIDES.some((s) => style["border" + s + "Style"] !== "none" && parseFloat(style["border" + s + "Width"]) > 0
+          && alpha(style["border" + s + "Color"]) > 0 && !close(style["border" + s + "Color"])))
+      return false;
+    // right on the page: nothing on the way up paints but its layers, and
+    // nothing under it shows it as a box (a band, a photo it overlaps)
+    for (let p = up(el); p && p !== document.body; p = up(p)) {
+      const value = kind(p);
+      if (value !== null && value !== FLUSH && !p.hasAttribute(CANVAS))
+        return false;
+    }
+    return !overPicture(el, null, media) && !overBand(el);
+  };
   const kind = (el) => {
-    if (!kinds.has(el))
-      kinds.set(el, el.hasAttribute(BLOCK) || (el.hasAttribute(CANVAS) ? false : fill(el)));
+    if (!kinds.has(el)) {
+      const had = el.getAttribute(BLOCK);
+      kinds.set(el, had !== null ? (had.split(" ").includes(FLUSH) ? FLUSH : true)
+        : el.hasAttribute(CANVAS) ? false : fill(el));
+    }
     return kinds.get(el);
   };
   const overs = new Map(), veiled = new Set();
@@ -3544,7 +3606,9 @@ function markBlocks(near, texts) {
     let stop = null;
     for (let p = el; p && p !== document.body; p = up(p)) {
       const value = kind(p);
-      if (value === false) {
+      if (value === FLUSH && !p.hasAttribute(BLOCK))
+        p.setAttribute(BLOCK, [SEE_THROUGH, FLUSH, ...bands(p)].join(" "));
+      if (value === false || value === FLUSH) {
         stop = p;
         break;
       }
@@ -3553,10 +3617,13 @@ function markBlocks(near, texts) {
     }
     blocks.forEach((b, j) => {
       const outermost = j === blocks.length - 1 && !b.matches(FIELDS);
-      if (outermost && !overs.has(b))
-        overs.set(b, overPicture(b, stop, media) || overBand(b));
-      // a button keeps a veil of its own, on its card's
-      const role = outermost ? (overs.get(b) ? OPAQUE : VEILED) : b.matches(FIELDS) ? VEILED : SEE_THROUGH;
+      if (!overs.has(b) && !b.matches(FIELDS))
+        overs.set(b, (outermost && overPicture(b, stop, media)) || overBand(b));
+      // a button keeps a veil of its own, on its card's; a card inside a
+      // veiled panel laid over a band of the panel's (SBB's journey form
+      // on its results panel) keeps its fill, or the band shows through
+      const role = outermost || overs.get(b) ? (overs.get(b) ? OPAQUE : VEILED)
+        : b.matches(FIELDS) ? VEILED : SEE_THROUGH;
       if (role === VEILED && outermost)
         veiled.add(b);
       const value = [role, ...bands(b)].join(" ");

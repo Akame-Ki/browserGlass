@@ -351,6 +351,11 @@ class ExtensionSourcesTest(unittest.TestCase):
         self.assertIn("backed(el) || (!blank(el) && (over(el, w, h) || navSide(el, w, h)))", bars)
         # an empty see-through positioner is no bar, nor stays one
         self.assertIn("(blank(el) && !(barColors.get(el) || new Set()).size)", bars)
+        # a row or a header under the header at the top: as wide as it,
+        # both sides (DuckDuckGo's filters in the page's column stay out)
+        under = js[js.index("function underHead("):js.index("function siteMenus(")]
+        self.assertIn("const HEAD_ALIGN = 4;", js)
+        self.assertIn("Math.abs(b.left - r.left) <= HEAD_ALIGN && Math.abs(b.right - r.right) <= HEAD_ALIGN", under)
         self.assertIn("return sideBar(el.getBoundingClientRect(), w, h) && (siteChrome(el) || siteMenus(el));", js)
         self.assertIn("removeAttribute(BAR)", bars)
         self.assertIn("mark(el, BAR)", bars)
@@ -573,9 +578,20 @@ class ExtensionSourcesTest(unittest.TestCase):
         # into the bar's colour, a cleared arrow's included (NZZ's)
         bars = strips[strips.index("function barPseudos("):strips.index("function clearPseudos(")]
         for part in ('[...marked("[" + BAR + "]"), ...risers]', "colors.some((c) => near(c, color))",
-                     "el.getAttribute(CANVAS) === FILL", "clearPseudos(el, ours);"):
+                     "el.getAttribute(CANVAS) === FILL", "clearPseudos(el, ours, faders(el, ours));"):
             self.assertIn(part, bars)
-        self.assertIn("fades(style, ours)", strips[strips.index("function clearPseudos("):])
+        # though neither colour is known (a site style cleared the bar's):
+        # a fade into a plain colour on the page's side, never in an
+        # element holding a picture (a scrim over a photo)
+        self.assertNotIn("pageColors.size", bars)
+        faders = bars[bars.index("function faders("):]
+        for part in ("ours(color) || (toned(color)", "el.querySelector(CARD_MEDIA)"):
+            self.assertIn(part, faders)
+        clear = strips[strips.index("function clearPseudos("):]
+        self.assertIn("function clearPseudos(p, ours = pageColor, fadeOurs = ours) {", clear)
+        self.assertIn("fades(style, fadeOurs)", clear)
+        # a solid pseudo-element: the page's or the bar's colour only
+        self.assertIn("alpha(color) >= SOLID && ours(color) && onGlass(p)", clear)
         unfade = js[js.index("function unfade()"):js.index("function markBars()")]
         self.assertIn('el.style.removeProperty(FADE_IMAGE + "-" + pseudo);', unfade)
         # a light page Dark Reader leaves alone: a row along the top edge
@@ -873,8 +889,10 @@ class ExtensionSourcesTest(unittest.TestCase):
                      "if (!column(el, color))",
                      "mark(el, CANVAS);",
                      "const outermost = j === blocks.length - 1 && !b.matches(FIELDS);",
-                     "outermost ? (overs.get(b) ? OPAQUE : VEILED) : b.matches(FIELDS) ? VEILED : SEE_THROUGH",
-                     "overs.set(b, overPicture(b, stop, media) || overBand(b));",
+                     # a card inside a panel over the panel's band: its fill too
+                     "outermost || overs.get(b) ? (overs.get(b) ? OPAQUE : VEILED)\n"
+                     "        : b.matches(FIELDS) ? VEILED : SEE_THROUGH",
+                     "overs.set(b, (outermost && overPicture(b, stop, media)) || overBand(b));",
                      "[role, ...bands(b)].join(\" \")",
                      "!holds(block, m) && overlap(r, shownBox(m)) >= OVER_SHARE * r.width * r.height",
                      'const x = style.overflowX !== "visible", y = style.overflowY !== "visible";',
@@ -885,6 +903,21 @@ class ExtensionSourcesTest(unittest.TestCase):
                      "at.elementsFromPoint(r.left + r.width / 2, r.top + y * r.height)",
                      "stack.slice(i + 1).find(",
                      "chroma(style.backgroundColor) >= OVER_CHROMA"):
+            self.assertIn(part, blocks)
+        # flush with the page (its colour, no shadow nor border, right on
+        # the page, no control, link nor label: SBB's section in a centred
+        # column): glass, and it ends the way up, its card the outermost
+        self.assertIn('const FLUSH = "flush";', js)
+        self.assertIn("const FLUSH_NEAR = 6;", js)
+        for part in ("return flush(el, style, color) ? FLUSH : true;",
+                     "page = unstyled(document.body) || unstyled(document.documentElement);",
+                     "(style.boxShadow.match(PAINT) || []).some((s) => alpha(s) > 0)",
+                     'el.matches(FIELDS) || el.localName === "a"',
+                     "if (value !== null && value !== FLUSH && !p.hasAttribute(CANVAS))",
+                     "return !overPicture(el, null, media) && !overBand(el);",
+                     'had.split(" ").includes(FLUSH) ? FLUSH : true',
+                     "p.setAttribute(BLOCK, [SEE_THROUGH, FLUSH, ...bands(p)].join(\" \"));",
+                     "if (value === false || value === FLUSH) {"):
             self.assertIn(part, blocks)
         # the text of markInk, read as far into the page
         self.assertIn("for (const el of texts)", blocks)
